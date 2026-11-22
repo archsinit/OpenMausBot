@@ -10,7 +10,7 @@ This is the fork-only inventory, not a list of upstream features or releases.
 | Last verified production implementation | `5f610ddf49bbfb6dff39c4ed845a46c49c28ee60`, deployed 2026-11-18 |
 | Active integration branch | `integration/upstream-0.1.173`, based on the complete 169 fork including its documentation; older trial branches retained |
 | Fork main | `e60945380a66b3354c8d498aeb8005fce52788c0`; production-trial acceptance/merge pending |
-| Production versus candidate | Production remains 0.1.169; 0.1.173 plus phone-only removal (`576184b0c`) is prepared on its separate branch, not installed; broad 173 backend qualification remains partial |
+| Production versus candidate | Production remains 0.1.169; 0.1.173 plus phone-only removal (`1e755f543`, including `576184b0c`) is prepared on its separate branch, not installed; broad 173 backend qualification remains partial |
 | Ordinary fresh-request overhead | Production 169: **7,375 Unicode characters / five tools**. Phone-free 173 local candidate: **7,345 / five tools**, versus matched local before 7,352. Different cwd from historical remote candidate 7,339; no installed-173 measurement exists |
 | Split guide corpus | Candidate 173: **33 resources / 21,957 characters**, each below 1,400; production 169 corpus is 21,896. Neither corpus is loaded in full initially |
 

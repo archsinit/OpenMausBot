@@ -107,7 +107,7 @@ Evidence: old committed `docs/concise-context.md` and `docs/lean-removal.md` via
 
 ## Explicit phone-only retirement after 173 integration
 
-The user subsequently requested removal of built-in phone-control tools and their instructions, the sole feature-retirement exception in this track. [Implementation and qualification](phone-automation-removal.md): `576184b0cf0284b87cdc3c9f8f271a44f1505b8d`, not deployed. Mobile chat/pairing/push/secure approvals and stored phone data remain; desktop/browser and Data are unchanged.
+The user subsequently requested removal of built-in phone-control tools and their instructions, the sole feature-retirement exception in this track. [Implementation and qualification](phone-automation-removal.md): `1e755f54397099fbe48104e704df3754fddc295c` (main removal `576184b0c` plus bundled verification-skill example cleanup), not deployed. Mobile chat/pairing/push/secure approvals and stored phone data remain; desktop/browser and Data are unchanged.
 
 New **local**, matched-path-length captures use the same actual Pi 1.5.2/model, frozen synthetic bot/history/settings, synthetic credentials, observer last and kernel-blocked external transport. Its native cwd contributes 384 characters instead of the historical remote fixture's 371, so do not treat the following as directly comparable installed or historical remote totals.
 
@@ -121,7 +121,7 @@ Five initial tools in all cases. Ordinary components: native384, tools2008→200
 
 Six cases each captured twice; equality excludes only prompt_cache_key. Ordinary/app-help code differences are exactly the search description's removed phone example after equal-length package-root normalization. After removal, the synthetic paired-phone request equals ordinary Hi, with its stored phone/grants retained. Preliminary captures with a different path or non-triggering help text are excluded.
 
-Archive SHA-256 `fb981b2d15a00f0af4655827d3fd566209f440e28c3081313f9d4d70bc0f1b9e`; candidate `/tmp/omb173-nophone01`. New bundled Pi extension SHA-256 `ee519f9e122157b63b05d78bf685aec6361519450579a8760cdcac68c4addabd`, freshly checked against actual SDK allowed/denied callbacks. Private receipts `/tmp/omb-no-phone-verification/final-receipt.json`, capture labels and scripts in the removal record. No installed-phone-free overhead exists. Earlier full-feature/production rows remain historical and are not silently rewritten.
+Archive SHA-256 `2700907356dc9dfd140ea808566caa8dee7aa3a9e2b743be0cbf0064197b9975`; candidate `/tmp/omb173-nophone02`. New bundled Pi extension SHA-256 `ee519f9e122157b63b05d78bf685aec6361519450579a8760cdcac68c4addabd`, freshly checked against actual SDK allowed/denied callbacks. Private receipts `/tmp/omb-no-phone-verification/final-receipt-v2.json`, capture labels and scripts in the removal record. No installed-phone-free overhead exists. Earlier full-feature/production rows remain historical and are not silently rewritten.
 
 ## Bottom line
 
@@ -129,7 +129,7 @@ Archive SHA-256 `fb981b2d15a00f0af4655827d3fd566209f440e28c3081313f9d4d70bc0f1b9
 - Initial full-feature indexed fork → current: **94,983 → 7,375**, down **87,608 (92.24%)**.
 - First full-feature brief-guide build → current: **7,323 → 7,375**, net **+52 (0.71%)**, while retaining later features, explicit authorized automation and safeguards.
 - Current production: **0.1.169**, implementation `5f610ddf4`; deployed after idle/backup checks. Main is not merged pending trial acceptance.
-- Latest prepared integration: **0.1.173 plus explicit phone-only removal**, implementation `576184b0c`, separate trial branch and not deployed. Matched local ordinary7,345/app-help12,628, five tools; synthetic paired-phone guidance is gone. Historical pre-removal173 matched169; new local measurements are a separate fixture track.
+- Latest prepared integration: **0.1.173 plus explicit phone-only removal**, implementation `1e755f543` (main removal `576184b0c`), separate trial branch and not deployed. Matched local ordinary7,345/app-help12,628, five tools; synthetic paired-phone guidance is gone. Historical pre-removal173 matched169; new local measurements are a separate fixture track.
 
 ## Keep tracking future updates
 
