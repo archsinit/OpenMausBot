@@ -109,6 +109,8 @@ describe("bundled verification skill", () => {
     expect(instructions).toContain("skill_manage");
     expect(instructions).not.toContain("~/.openmausbot");
     expect(instructions).not.toContain("propose_routine");
+    expect(instructions).toContain("computer, or shell");
+    expect(instructions).not.toContain("computer, phone, or shell");
   });
 
   it("requires skill authoring and an explicit creation request", () => {
