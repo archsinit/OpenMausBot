@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as atomic from "../atomic.ts";
+import { PHONE_AUTOMATION_DISABLED } from "../phone-automation.ts";
 import { json, readBody } from "../harness/http.ts";
 import { PhoneJobs } from "../phones/jobs.ts";
 import { PhoneRegistry } from "../phones/registry.ts";
@@ -15,9 +16,11 @@ import { createPhoneRoutes } from "./phones.ts";
 import { dispatchRoutes } from "./table.ts";
 
 const servers: Server[] = [];
+const queues: PhoneJobs[] = [];
 const dirs: string[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
+  for (const jobs of queues.splice(0)) jobs.close();
   await Promise.all(servers.splice(0).map((server) => new Promise((done) => server.close(done))));
   await Promise.all(dirs.splice(0).map(removeTempDir));
 });
@@ -38,6 +41,7 @@ async function setup(options: { auth?: RequestAuth; owner?: () => string | null;
   dirs.push(dir);
   const registry = new PhoneRegistry(join(dir, "phones.json"));
   const jobs = new PhoneJobs();
+  queues.push(jobs);
   const auth = options.auth ?? ADMIN;
   const routes = [createPhoneRoutes({
     registry, jobs, owner: options.owner ?? (() => "owner"), isAdmin: (a) => a.scopes.includes("admin"), live: options.live ?? (() => true),
@@ -56,15 +60,25 @@ async function setup(options: { auth?: RequestAuth; owner?: () => string | null;
   servers.push(server);
   await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+  const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}, signal?: AbortSignal) => {
     const response = await fetch(`${base}${path}`, {
-      method,
+      method, signal,
       headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     return { status: response.status, body: (await response.json()) as any };
   };
-  return { registry, jobs, call, dir };
+  const noJob = async (key = "companion:d1") => {
+    const stopped = new AbortController();
+    const polled = call("GET", "/api/phones/self/jobs", undefined, {}, stopped.signal);
+    const aborted = expect(polled).rejects.toMatchObject({ name: "AbortError" });
+    try {
+      await vi.waitFor(() => expect(jobs.polling(key)).toBe(true));
+    } finally { stopped.abort(); }
+    await aborted;
+    await vi.waitFor(() => expect(jobs.polling(key)).toBe(false));
+  };
+  return { registry, jobs, call, dir, noJob };
 }
 
 describe("phone routes", () => {
@@ -96,19 +110,18 @@ describe("phone routes", () => {
     expect((await call("DELETE", "/api/phones/self")).body).toEqual({ removed: true });
   });
 
-  it("long-polls a job, leases and answers it", async () => {
-    const { call, jobs } = await setup({ auth: companion("d1") });
-    await call("PUT", "/api/phones/self", registration, fromPhone("d1"));
-    const outcome = jobs.request("companion:d1", "PHONE_LIST_EVENTS", { days: 1 }, { active: () => true, timeoutMs: 10_000, offlineText: "offline", online: () => true });
-    const polled = await call("GET", "/api/phones/self/jobs", undefined, fromPhone("d1"));
-    expect(polled.status).toBe(200);
-    expect(polled.body.job.tool).toBe("PHONE_LIST_EVENTS");
-    const id = polled.body.job.id as string;
-    expect((await call("POST", `/api/phones/self/jobs/${id}/lease`, {}, fromPhone("d1"))).body).toEqual({ active: true });
-    expect((await call("POST", `/api/phones/self/jobs/${id}/result`, { ok: true, result: { events: [] } }, fromPhone("d1"))).body).toEqual({ ok: true });
-    expect(await outcome).toEqual({ ok: true, result: { events: [] } });
+  it("keeps registered phone polling inert and refuses stale lease/results", async () => {
+    const { call, jobs, registry, noJob } = await setup({ auth: companion("d1") });
+    expect((await call("PUT", "/api/phones/self", registration, fromPhone("d1"))).status).toBe(200);
+    expect(await jobs.request("companion:d1", "PHONE_LIST_EVENTS", { days: 1 }, { active: () => true, timeoutMs: 10_000, offlineText: "offline", online: () => true }))
+      .toEqual({ ok: false, code: "denied", error: PHONE_AUTOMATION_DISABLED });
+    await noJob();
+    expect((await call("POST", "/api/phones/self/jobs/stale-id/lease", {})).body).toEqual({ active: false });
+    expect(await call("POST", "/api/phones/self/jobs/stale-id/result", { ok: true, result: { events: [] } }))
+      .toEqual({ status: 409, body: { error: PHONE_AUTOMATION_DISABLED } });
+    expect(registry.get("companion:d1")).toBeDefined();
+    expect((await call("GET", "/api/phones/self")).body.phone.registration).toEqual(registration);
   });
-
   it("refuses a result for an unknown job with 409", async () => {
     const { call } = await setup({ auth: companion("d1") });
     await call("PUT", "/api/phones/self", registration, fromPhone("d1"));
@@ -134,30 +147,21 @@ describe("phone routes", () => {
     expect((await call("GET", "/api/phones")).status).toBe(403);
   });
 
-  it("the phone removing itself fails its waiting jobs and may register again", async () => {
-    const { call, jobs } = await setup({ auth: companion("d1") });
-    await call("PUT", "/api/phones/self", registration, fromPhone("d1"));
-    const options = { active: () => true, timeoutMs: 10_000, offlineText: "offline", online: () => true };
-    const leased = jobs.request("companion:d1", "PHONE_LIST_EVENTS", {}, options);
-    const job = (await call("GET", "/api/phones/self/jobs", undefined, fromPhone("d1"))).body.job;
-    await call("POST", `/api/phones/self/jobs/${job.id}/lease`, {}, fromPhone("d1"));
-    const queued = jobs.request("companion:d1", "PHONE_LIST_EVENTS", {}, options);
-    expect((await call("DELETE", "/api/phones/self", undefined, fromPhone("d1"))).body).toEqual({ removed: true });
-    const denied = { ok: false, code: "denied", error: "This phone's access changed." };
-    expect(await leased).toEqual(denied);
-    expect(await queued).toEqual(denied);
+  it("the phone may remove itself and register again without reactivating jobs", async () => {
+    const { call, jobs, noJob } = await setup({ auth: companion("d1") });
+    await call("PUT", "/api/phones/self", registration);
+    expect((await call("DELETE", "/api/phones/self")).body).toEqual({ removed: true });
     expect(jobs.busy("companion:d1")).toBe(false);
-    // A result for the dropped job is refused.
-    expect((await call("POST", `/api/phones/self/jobs/${job.id}/result`, { ok: true, result: 1 }, fromPhone("d1"))).status).toBe(409);
-    expect((await call("PUT", "/api/phones/self", registration, fromPhone("d1"))).status).toBe(200);
+    expect((await call("POST", "/api/phones/self/jobs/stale-id/result", { ok: true, result: 1 })).status).toBe(409);
+    expect((await call("PUT", "/api/phones/self", registration)).status).toBe(200);
+    await noJob();
   });
-
   it("a phone removed on the computer fails its jobs, wakes its poll and is refused until it pairs again", async () => {
     const { call, jobs, registry } = await setup({ auth: companion("d1") });
     await call("PUT", "/api/phones/self", registration, fromPhone("d1"));
     const queued = jobs.request("companion:d1", "PHONE_LIST_EVENTS", {}, { active: () => true, timeoutMs: 10_000, offlineText: "offline", online: () => true });
     expect((await call("DELETE", `/api/phones/${encodeURIComponent("companion:d1")}`)).body).toEqual({ removed: true });
-    expect(await queued).toEqual({ ok: false, code: "denied", error: "This phone's access changed." });
+    expect(await queued).toEqual({ ok: false, code: "denied", error: PHONE_AUTOMATION_DISABLED });
     expect(registry.blocked("companion:d1")).toBe(true);
     const again = await call("PUT", "/api/phones/self", registration, fromPhone("d1"));
     expect(again).toEqual({ status: 403, body: { error: "This phone was removed on the computer. Pair it again to use its apps." } });
@@ -169,11 +173,13 @@ describe("phone routes", () => {
     try {
       await call("PUT", "/api/phones/self", registration);
       const pending = jobs.request("companion:d1", "PHONE_LIST_EVENTS", {}, { active: () => true, timeoutMs: 10_000, offlineText: "offline", online: () => true });
-      const job = (await call("GET", "/api/phones/self/jobs")).body.job;
-      expect((await call("POST", `/api/phones/self/jobs/${job.id}/lease`)).body).toEqual({ active: true });
+      expect((await call("POST", "/api/phones/self/jobs/stale-id/lease")).body).toEqual({ active: false });
+      const poll = call("GET", "/api/phones/self/jobs");
+      await vi.waitFor(() => expect(jobs.polling("companion:d1")).toBe(true));
       const fault = Object.assign(new Error("fixture permission denied"), { code: "EACCES" });
       const write = vi.spyOn(atomic, "writeFileAtomic").mockImplementation(() => { throw fault; });
       expect((await call("DELETE", path)).status).toBe(500);
+      expect(await poll).toEqual({ status: 200, body: { job: null } });
       expect(registry.get("companion:d1")).toBeUndefined();
       expect(jobs.busy("companion:d1")).toBe(false);
       expect(await pending).toMatchObject({ ok: false, code: "denied" });
@@ -185,28 +191,25 @@ describe("phone routes", () => {
     } finally { jobs.close(); }
   });
 
-  it("an open poll answers empty when its phone is removed", async () => {
+  it("removal wakes an idle poll with the unchanged empty-job response", async () => {
     const { call, jobs } = await setup({ auth: companion("d1") });
-    await call("PUT", "/api/phones/self", registration, fromPhone("d1"));
-    const poll = call("GET", "/api/phones/self/jobs", undefined, fromPhone("d1"));
+    await call("PUT", "/api/phones/self", registration);
+    const poll = call("GET", "/api/phones/self/jobs");
     await vi.waitFor(() => expect(jobs.polling("companion:d1")).toBe(true));
-    jobs.drop("companion:d1", "This phone's access changed.");
+    expect((await call("DELETE", "/api/phones/self")).body).toEqual({ removed: true });
     expect(await poll).toEqual({ status: 200, body: { job: null } });
+    expect(jobs.polling("companion:d1")).toBe(false);
   });
-
-  it("rechecks the session before returning a pending poll's job", async () => {
-    let live = true;
-    const { call, jobs } = await setup({ auth: clientSession("s1"), live: () => live });
-    try {
-      await call("PUT", "/api/phones/self", registration);
-      const poll = call("GET", "/api/phones/self/jobs");
-      await vi.waitFor(() => expect(jobs.polling("session:s1")).toBe(true));
-      live = false;
-      void jobs.request("session:s1", "PHONE_CREATE_EVENT", { title: "Private appointment" }, { active: () => true, timeoutMs: 10_000, offlineText: "offline", online: () => true });
-      expect(await poll).toMatchObject({ status: 401, body: { error: expect.any(String) } });
-    } finally { jobs.close(); }
+  it("rechecks the session before returning even an inert poll", async () => {
+    let checks = 0;
+    const { call, registry, jobs } = await setup({ auth: clientSession("s1"), live: () => ++checks === 1 });
+    registry.register("session:s1", "owner", registration as Parameters<PhoneRegistry["register"]>[2]);
+    const poll = call("GET", "/api/phones/self/jobs");
+    await vi.waitFor(() => expect(jobs.polling("session:s1")).toBe(true));
+    jobs.drop("session:s1", "Session revoked");
+    expect(await poll).toMatchObject({ status: 401, body: { error: expect.any(String) } });
+    expect(checks).toBe(2);
   });
-
   it("does not register a phone if its session ends while reading the body", async () => {
     let live = true;
     const { call, registry } = await setup({ auth: clientSession("s1"), live: () => live, afterBody: () => { live = false; } });

@@ -1,5 +1,6 @@
 import type { ServerResponse } from "node:http";
 
+import { PHONE_AUTOMATION_DISABLED, phoneAutomationEnabled } from "../phone-automation.ts";
 import { CONTROL_WAIT_MS } from "../control-client.ts";
 import type { json } from "../harness/http.ts";
 import type { PhoneHold } from "../phone-screen/hold.ts";
@@ -45,6 +46,7 @@ export function createPhoneGate(deps: {
     async internal(ctx: PhoneGateContext): Promise<typeof PASS | void> {
       if (ctx.method !== "POST" || ctx.path !== "/api/internal/phone/claim") return PASS;
       ctx.requireActive();
+      if (!phoneAutomationEnabled()) return ctx.json(ctx.res, 403, { error: PHONE_AUTOMATION_DISABLED });
       if (deps.enabled()) {
         const midCall = ((await ctx.readBody()) as { wait?: unknown } | null)?.wait === false;
         const waited = midCall && deps.hold.held ? "held" : await deps.hold.wait(ctx.signal, CONTROL_WAIT_MS);

@@ -1,7 +1,3 @@
-// Off a Cloud home a client-scope device (the front desk's iPad) may write, edit and run routines on the Chief, but no
-// such routine reaches the owner's phone: its run mounts no device server, a device call made in that run is refused
-// before any job is queued, so the phone never hears of it, and the desk editing the owner's own routine takes the phone
-// away from that routine until the owner rewrites it. Where sign-in lets several people in, the desktop offers no phone.
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,11 +7,11 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { launchVerificationServer, verificationServerEnvironment, type VerificationServer } from "../scripts/control-omb.ts";
 import { PHONE_MCP_SERVER } from "../shared/phone-apps.ts";
 import { PHONE_INTERNAL_MCP_PATH } from "./phones/rpc.ts";
+import { PHONE_AUTOMATION_DISABLED } from "./phone-automation.ts";
 import { waitForExit } from "./testing/cleanup.ts";
 
 const key = "isolated-phone-member-routine";
 const PHONE_NAME = "Omkar's iPhone";
-const NOT_OWNER_TEXT = "This conversation can't use a phone: only the owner's own turns can.";
 const RANGE = { from: "2026-10-23T00:00:00+05:30", to: "2026-10-24T00:00:00+05:30" };
 const SCHEDULE = () => ({ type: "interval", everyMinutes: 60, anchorAt: Date.now() + 60 * 60_000 });
 let fixture: VerificationServer;
@@ -80,8 +76,16 @@ const run = async (routineId: string, prompt: string, token?: string) => {
     runId = started.body.run.id;
   });
   const threadId = (await api("GET", "/api/routines")).body.runs.find((one: { id: string }) => one.id === runId).threadId as string;
+  expect(servers).not.toContain("phone");
+  expect(servers).not.toContain(PHONE_MCP_SERVER);
+  const capability = await mint(chief.id, threadId);
+  expect(await rpc(capability, "tools/list")).toMatchObject({ status: 200, body: { result: { tools: [], instructions: "" } } });
+  expect(await rpc(capability, "tools/call", { name: "PHONE_LIST_EVENTS", arguments: RANGE }))
+    .toMatchObject({ status: 200, body: { result: { isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] } } });
+  await noJobReachesThePhone();
   return { servers, threadId };
 };
+const ownerRoutineRecords = () => (JSON.parse(readFileSync(join(fixture.info.dataDir, "owner-routines.json"), "utf8")) as { routines: Record<string, string> }).routines;
 const routine = async (name: string, token?: string) => {
   const prompt = `${name}: tell me where the boss is today.`;
   const created = await api("POST", "/api/routines", { name, prompt, botId: chief.id, schedule: SCHEDULE() }, token);
@@ -97,10 +101,10 @@ const settle = async () => {
     rmSync(release, { force: true });
   }
 };
-/** No job waits for the phone: a queued job answers a poll at once, so a poll still open after a second found none. */
 const noJobReachesThePhone = async () => {
-  const polled = fetch(url + "/api/phones/self/jobs", { headers: { authorization: `Bearer ${pairing.token}`, origin: url }, signal: AbortSignal.timeout(1_000) });
-  await expect(polled).rejects.toMatchObject({ name: "TimeoutError" });
+  await expect(fetch(url + "/api/phones/self/jobs", {
+    headers: { authorization: `Bearer ${pairing.token}`, origin: url }, signal: AbortSignal.timeout(250),
+  }).then((response) => response.json())).rejects.toMatchObject({ name: "TimeoutError" });
   expect((await phone("GET", "/api/phones")).body.phones).toMatchObject([{ registration: { name: PHONE_NAME }, busy: false }]);
 };
 
@@ -142,50 +146,49 @@ afterAll(async () => {
 
 it("a routine a client session wrote never reaches the owner's phone, whoever runs it", async () => {
   const theirs = await routine("Desk look", desk.token);
-  // The desk's own start: no device server, and a device call made in the run is refused before anything is queued.
+  expect(ownerRoutineRecords()[theirs.id]).toBeUndefined();
   const started = await run(theirs.id, theirs.prompt, desk.token);
   expect(started.servers).not.toContain(PHONE_MCP_SERVER);
   const token = await mint(chief.id, started.threadId);
   expect((await rpc(token, "tools/list")).body.result.tools).toEqual([]);
   const refused = (await rpc(token, "tools/call", { name: "PHONE_LIST_EVENTS", arguments: RANGE })).body.result;
-  expect(refused).toMatchObject({ isError: true, content: [{ text: NOT_OWNER_TEXT }] });
+  expect(refused).toMatchObject({ isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] });
   await noJobReachesThePhone();
   await settle();
-  // The owner starting it by hand does not make the desk's words the owner's.
   expect((await run(theirs.id, theirs.prompt)).servers).not.toContain(PHONE_MCP_SERVER);
   await settle();
 }, 90_000);
 
-it("the desk editing the owner's routine takes the phone away from it until the owner rewrites it", async () => {
+it("owner and desk edits preserve routine provenance without ever enabling phone automation", async () => {
   const mine = await routine("Owner look");
-  expect((await run(mine.id, mine.prompt)).servers).toContain(PHONE_MCP_SERVER);
+  expect(ownerRoutineRecords()[mine.id]).toEqual(expect.any(String));
+  expect((await run(mine.id, mine.prompt)).servers).not.toContain(PHONE_MCP_SERVER);
   await settle();
-  // Any field, even only the name.
   expect((await api("PATCH", `/api/routines/${mine.id}`, { name: "Owner look (desk)" }, desk.token)).status).toBe(200);
+  expect(ownerRoutineRecords()[mine.id]).toBeUndefined();
   const edited = await run(mine.id, mine.prompt);
   expect(edited.servers).not.toContain(PHONE_MCP_SERVER);
   const refused = (await rpc(await mint(chief.id, edited.threadId), "tools/call", { name: "PHONE_LIST_EVENTS", arguments: RANGE })).body.result;
-  expect(refused).toMatchObject({ isError: true, content: [{ text: NOT_OWNER_TEXT }] });
+  expect(refused).toMatchObject({ isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] });
   await noJobReachesThePhone();
   await settle();
-  // The owner touching another field does not take it back; rewriting its instructions does.
   expect((await api("PATCH", `/api/routines/${mine.id}`, { name: "Owner look" })).status).toBe(200);
+  expect(ownerRoutineRecords()[mine.id]).toBeUndefined();
   expect((await run(mine.id, mine.prompt)).servers).not.toContain(PHONE_MCP_SERVER);
   await settle();
   expect((await api("PATCH", `/api/routines/${mine.id}`, { prompt: mine.prompt })).status).toBe(200);
-  expect((await run(mine.id, mine.prompt)).servers).toContain(PHONE_MCP_SERVER);
+  expect(ownerRoutineRecords()[mine.id]).toEqual(expect.any(String));
+  expect((await run(mine.id, mine.prompt)).servers).not.toContain(PHONE_MCP_SERVER);
   await settle();
 }, 120_000);
 
 it("where sign-in lets several people in, the desktop offers no phone, even to the owner's own turn", async () => {
-  // A turn of the owner's own at this machine, in a conversation of their own (the Chief's main chat now holds the
-  // desk's routine reports), has the phone until then.
   const threadId = (await api("POST", `/api/bots/${chief.id}/tasks`, { title: "My morning" })).body.task.threadId as string;
   await settle();
   const ask = (text: string) => launched(text, async () => {
     expect((await api("POST", `/api/bots/${chief.id}/messages`, { threadId, text })).status).toBe(202);
   });
-  expect(await ask("What is on my calendar this morning?")).toContain(PHONE_MCP_SERVER);
+  expect(await ask("What is on my calendar this morning?")).not.toContain(PHONE_MCP_SERVER);
   await settle();
   await waitForExit(child, { signal: "SIGTERM" });
   const config = join(fixture.info.dataDir, "config.json");

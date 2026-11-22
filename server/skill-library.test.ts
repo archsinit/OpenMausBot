@@ -27,13 +27,39 @@ const phone: BundledSkill = {
 
 describe("bundled skill library", () => {
   it("selects a skill only when both its trigger and capability are present", () => {
-    const rendered = instructionsFor("Open Uber on my Android", ["phoneMcp"], [phone]);
-    expect(rendered).toContain("Use phone tools");
-    expect(rendered).not.toContain('root="/skills/phone-harness"');
-    expect(instructionsFor("Open Uber on my Android", ["phoneMcp"], [phone], { includeRoot: true }))
-      .toContain('root="/skills/phone-harness"');
-    expect(instructionsFor("Open Uber on my Android", [], [phone])).toBe("");
-    expect(instructionsFor("Write a poem", ["phoneMcp"], [phone])).toBe("");
+    const example: BundledSkill = {
+      directory: "/skills/example-skill", instructions: "Use example tools.",
+      manifest: { ...phone.manifest, id: "example-skill", triggerTerms: ["example"], requiredCapabilities: ["exampleMcp"] },
+    };
+    const rendered = instructionsFor("Run the example", ["exampleMcp"], [example]);
+    expect(rendered).toContain("Use example tools");
+    expect(rendered).not.toContain('root="/skills/example-skill"');
+    expect(instructionsFor("Run the example", ["exampleMcp"], [example], { includeRoot: true }))
+      .toContain('root="/skills/example-skill"');
+    expect(instructionsFor("Run the example", [], [example])).toBe("");
+    expect(instructionsFor("Write a poem", ["exampleMcp"], [example])).toBe("");
+  });
+
+  it("does not select or render retired phone automation, even with stale capabilities", () => {
+    const variants = [phone, ...["phoneMcp", "deviceMcp"].map((capability) => ({
+      ...phone, manifest: { ...phone.manifest, id: "legacy-device", requiredCapabilities: [capability] },
+    }))];
+    for (const skill of variants) {
+      expect(selectBundledSkills("Use my Android phone", ["phoneMcp", "deviceMcp"], [skill])).toEqual([]);
+      expect(renderSkillInstructions([skill], { includeRoot: true })).toBe("");
+    }
+  });
+
+  it("does not ship or reload the official phone harness from an older asset directory", () => {
+    expect(loadBundledSkills(join(process.cwd(), "skills")).some((skill) => skill.manifest.id === "phone-harness")).toBe(false);
+    const root = mkdtempSync(join(tmpdir(), "omb-retired-phone-skill-"));
+    const dir = join(root, "phone-harness");
+    mkdirSync(dir);
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify(phone.manifest));
+    writeFileSync(join(dir, "SKILL.md"), phone.instructions);
+    expect(loadBundledSkills(root)).toEqual([]);
+    expect(loadUserSkills(root)).toHaveLength(1);
+    expect(readFileSync(join(dir, "SKILL.md"), "utf8")).toBe(phone.instructions);
   });
 
   it("requires the manifest id to match its isolated folder", () => {

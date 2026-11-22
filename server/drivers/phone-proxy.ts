@@ -1,4 +1,5 @@
 // First-party Android phone MCP server: physical USB devices only (no emulators, wireless or network ADB).
+import { PHONE_AUTOMATION_DISABLED, phoneAutomationEnabled } from "../phone-automation.ts";
 import { spawn } from "node:child_process";
 import { accessSync, constants, existsSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -179,6 +180,7 @@ async function waitForInputState(shell: Shell, ready: (inputState: string) => bo
 }
 
 export async function typePhoneText(shell: Shell, text: string, clear = false, unclaimed: Shell = shell): Promise<string> {
+  if (!phoneAutomationEnabled()) throw new Error(PHONE_AUTOMATION_DISABLED);
   if (!text || [...text].length > 256) throw new Error("Android text must be 1 to 256 characters");
   if (!clear && SAFE_TEXT.test(text)) {
     await shell("input", "text", text.replaceAll(" ", "%s"));
@@ -522,6 +524,7 @@ export function createPhoneClaim(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = fetch,
 ): EnsureClaim {
+  if (!phoneAutomationEnabled()) return async () => ({ ok: false, message: PHONE_AUTOMATION_DISABLED });
   const url = env.OMB_HARNESS_URL?.trim();
   const token = env.OMB_PHONE_TOKEN?.trim();
   if (!url || !token) {
@@ -577,6 +580,7 @@ export async function runSteps(
   ensureClaim: EnsureClaim,
   perform: (serial: string, step: PhoneStep) => Promise<string>,
 ): Promise<ToolResult> {
+  if (!phoneAutomationEnabled()) return textResult(PHONE_AUTOMATION_DISABLED, true);
   const lines: string[] = [];
   for (const [index, step] of steps.entries()) {
     const n = index + 1;
@@ -691,6 +695,7 @@ async function callToolOn(onDevice: OnDevice, unclaimed: OnDevice, serial: strin
 }
 
 export async function callPhoneTool(name: string, args: Json, ensureClaim: EnsureClaim, adb: Adb = runAdb): Promise<ToolResult> {
+  if (!phoneAutomationEnabled()) return textResult(PHONE_AUTOMATION_DISABLED, true);
   const claim = await ensureClaim();
   if (!claim.ok) return textResult(claim.message, true);
   try {
@@ -715,7 +720,7 @@ async function handle(message: Json, ensureClaim: EnsureClaim) {
   if (method === "notifications/cancelled" && callsCancelled.has(params.requestId)) callsCancelled.set(params.requestId, true);
   if (method === "notifications/initialized" || method === "notifications/cancelled") return;
   if (method === "ping") return ok(id, {});
-  if (method === "tools/list") return ok(id, { tools: TOOLS });
+  if (method === "tools/list") return ok(id, { tools: phoneAutomationEnabled() ? TOOLS : [] });
   if (method === "tools/call") {
     const name = String(params.name ?? "");
     if (!TOOLS.some((tool) => tool.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);

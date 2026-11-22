@@ -9650,16 +9650,18 @@ describe("harness HTTP API", () => {
     }
   });
 
-  it("mounts the USB phone server on every turn, whatever its words: they pick only the phone skill's instructions", async () => {
+  it("withholds built-in phone automation on every direct turn regardless of its words", async () => {
     const bot = (await api("POST", "/api/bots", { name: "Phone words" })).body.bot;
     try {
       expect((await api("PATCH", `/api/bots/${bot.id}`, { modelSelection: { instanceId: "claude", model: "claude-sonnet-5" } })).status).toBe(200);
-      for (const [text, instructed] of [["hello", false], ["open the Uber app on my Android", true], ["thanks", false]] as const) {
+      for (const text of ["hello", "open the Uber app on my Android", "thanks"]) {
         rmSync(fakeClaudeDump, { force: true });
         expect((await api("POST", `/api/bots/${bot.id}/messages`, { text })).status).toBe(202);
         const seen = await readJsonFileWhenReady<{ systemPrompt: string; mcpConfig: { mcpServers: Record<string, unknown> } }>(fakeClaudeDump, 15_000);
-        expect(seen.mcpConfig.mcpServers.phone, text).toBeDefined();
-        expect(seen.systemPrompt.includes('<openmaus-skill id="phone-harness"'), text).toBe(instructed);
+        expect(seen.mcpConfig.mcpServers.phone, text).toBeUndefined();
+        expect(seen.mcpConfig.mcpServers.device, text).toBeUndefined();
+        expect(seen.systemPrompt, text).not.toContain('<openmaus-skill id="phone-harness"');
+        expect(seen.systemPrompt, text).not.toContain("PHONE_");
         expect((await api("POST", `/api/bots/${bot.id}/interrupt`)).status).toBe(200);
         await expect.poll(async () => (await api("GET", "/api/bots?messages=0")).body.bots
           .find((candidate: { id: string }) => candidate.id === bot.id)?.busy, { timeout: 5_000 }).toBe(false);
@@ -9958,7 +9960,8 @@ describe("harness HTTP API", () => {
       let seen = await readJsonFileWhenReady<{ systemPrompt?: string }>(fakeClaudeDump);
       let system = seen.systemPrompt ?? "";
       expect(system).toContain('<openmaus-skill id="create-verification-skill"');
-      expect(system).toContain('<openmaus-skill id="phone-harness"');
+      expect(system).not.toContain('<openmaus-skill id="phone-harness"');
+      expect(system).not.toContain("PHONE_");
       expect((await api("POST", `/api/groups/${room.id}/interrupt`, {})).status).toBe(200);
       await expect.poll(async () => {
         const state = (await api("GET", "/api/bots?messages=0")).body;
@@ -9972,7 +9975,8 @@ describe("harness HTTP API", () => {
       seen = await readJsonFileWhenReady<{ systemPrompt?: string }>(fakeClaudeDump);
       system = seen.systemPrompt ?? "";
       expect(system).not.toContain('<openmaus-skill id="create-verification-skill"');
-      expect(system).toContain('<openmaus-skill id="phone-harness"');
+      expect(system).not.toContain('<openmaus-skill id="phone-harness"');
+      expect(system).not.toContain("PHONE_");
     } finally {
       if (room) {
         expect((await api("POST", `/api/groups/${room.id}/interrupt`, {})).status).toBe(200);

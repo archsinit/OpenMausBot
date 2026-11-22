@@ -1,3 +1,4 @@
+import { phoneAutomationEnabled } from "../phone-automation.ts";
 import { noticeSummary, type ChatNoticeKey } from "../chat-notices.ts";
 // The phone integration's per-turn pieces: the mount, the prompt part and the internal MCP handler (owner check, per-bot
 // verdict, decision rows, the phone job, write activity). A send waits on the person's Send tap on the phone, never on a
@@ -71,12 +72,12 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
   /** The apps any of the owner's phones allows: what exists for the verdict. The chosen phone's own apps decide the pick. */
   const merged = (phones: PhoneRecord[]) => Object.assign({}, ...phones.map((phone) => phone.registration.capabilities)) as Partial<Record<PhoneCapability, string>>;
   const mounts = (bot: PhoneBot, owner: string | null) => {
-    if (owner === null) return false;
+    if (!phoneAutomationEnabled() || owner === null) return false;
     const grants = phoneAppsFor(bot);
     const granted = (Object.keys(grants) as PhoneCapability[]).filter((cap) => grants[cap]);
     return phonesOf(owner).some((phone) => granted.some((cap) => allows(phone, cap)));
   };
-  const prompt = (bot: PhoneBot, owner: string | null) => (owner === null ? "" : phoneSystemPrompt(bot, phonesOf(owner).map(({ registration }) => registration)));
+  const prompt = (bot: PhoneBot, owner: string | null) => (!phoneAutomationEnabled() || owner === null ? "" : phoneSystemPrompt(bot, phonesOf(owner).map(({ registration }) => registration)));
   return {
     mounts,
     integration(bot, owner, mint, harnessUrl) {
@@ -93,7 +94,7 @@ export function createPhoneHost(deps: PhoneHostDeps): PhoneHost {
       return [{ id: "device", label: "Phone", text }, { id: "device-place", label: "Where the person is", text: text && PHONE_PLACE_PROMPT[place] }];
     },
     withheld: (bot, owner) => (owner !== null && mounts(bot, owner) ? phoneWithheldPrompt(bot, phonesOf(owner).map(({ registration }) => registration)) : ""),
-    toolListing: () => (registry.list(null, () => false).length === 0 ? null : { phone: PHONE_TOOLS.map(({ name, description }) => ({ name, description })) }),
+    toolListing: () => (!phoneAutomationEnabled() || registry.list(null, () => false).length === 0 ? null : { phone: PHONE_TOOLS.map(({ name, description }) => ({ name, description })) }),
     async handle(body, capability, assertActive) {
       return phoneRpc(body as { method?: unknown; params?: unknown }, {
         assertActive,

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEVICE_PROXY_TIMEOUT_MS, HARNESS_PROXY_TIMEOUT_MS } from "./harness-budget.ts";
 import { OUTBOUND_HOLD_MS } from "./outbound-hold.ts";
-import { PHONE_RECOVERY } from "./phones/instructions.ts";
+import { PHONE_AUTOMATION_DISABLED } from "./phone-automation.ts";
 import { PHONE_RECONNECT_WAIT_MS, PHONE_SEND_TIMEOUT_MS } from "./phones/jobs.ts";
 import { harnessMcpRequest } from "./harness-mcp-proxy.ts";
 
@@ -31,6 +31,29 @@ const connection = (kind: "browser" | "computer" | "data" | "email" | "device" =
 const frame = (method: string, params: unknown = {}) => ({ jsonrpc: "2.0", id: 1, method, params });
 
 describe("harness MCP capability proxy", () => {
+  it("the actual device stdio entry point stays inert even with a retained token and reachable harness", async () => {
+    const count = requests.length;
+    const child = spawn(process.execPath, ["--experimental-strip-types", fileURLToPath(new URL("./harness-mcp-proxy.ts", import.meta.url)), "device"], {
+      env: { OMB_HARNESS_URL: url, OMB_MCP_TOKEN_DEVICE: "stale-device-capability" }, stdio: ["pipe", "pipe", "pipe"],
+    });
+    let output = "";
+    child.stdout.on("data", (chunk) => { output += chunk; });
+    try {
+      for (const [id, method] of ["initialize", "tools/list", "tools/call"].entries()) {
+        child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params: { name: "PHONE_LIST_EVENTS" } }) + "\n");
+      }
+      await expect.poll(() => output.trim().split("\n").length).toBe(3);
+      const rows = output.trim().split("\n").map((line) => JSON.parse(line));
+      expect(rows.find((row) => row.id === 0).result.instructions).toBeUndefined();
+      expect(rows.find((row) => row.id === 1).result).toEqual({ tools: [] });
+      expect(rows.find((row) => row.id === 2).result).toMatchObject({ isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] });
+      expect(requests.length).toBe(count);
+    } finally {
+      child.kill();
+      await new Promise<void>((resolve) => child.once("close", () => resolve()));
+    }
+  });
+
   it("answers initialize/ping locally and ignores notifications", async () => {
     const count = requests.length;
     await expect(harnessMcpRequest(frame("initialize"), connection())).resolves.toMatchObject({ result: { capabilities: { tools: {} } } });
@@ -61,19 +84,15 @@ describe("harness MCP capability proxy", () => {
     expect(refused.result.content[0].text).toContain("look in the Sent folder");
   });
 
-  it("forwards device calls to /api/internal/device/mcp with the phone recovery text", async () => {
-    status = 200;
-    payload = { result: { tools: [{ name: "phone_send" }] } };
-    await harnessMcpRequest(frame("tools/list"), connection("device"));
-    expect(requests.at(-1)).toEqual({ path: "/api/internal/device/mcp", auth: "Bearer scoped-capability", body: { method: "tools/list", params: {} } });
-    await expect(harnessMcpRequest(frame("initialize"), connection("device"))).resolves.toMatchObject({ result: { instructions: expect.stringContaining("phone") } });
-    status = 503;
-    payload = { error: "no phone is connected" };
-    const refused = await harnessMcpRequest(frame("tools/call", { name: "phone_send", arguments: {} }), connection("device")) as any;
-    expect(refused.result.isError).toBe(true);
-    expect(refused.result.content[0].text).toContain(PHONE_RECOVERY.trim());
+  it("never forwards retired device calls or emits phone instructions", async () => {
+    const count = requests.length;
+    expect(await harnessMcpRequest(frame("tools/list"), connection("device"))).toEqual({ jsonrpc: "2.0", id: 1, result: { tools: [] } });
+    const initialized = await harnessMcpRequest(frame("initialize"), connection("device")) as { result: { instructions?: string } };
+    expect(initialized.result.instructions).toBeUndefined();
+    expect(await harnessMcpRequest(frame("tools/call", { name: "phone_send", arguments: {} }), connection("device")))
+      .toMatchObject({ result: { isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] } });
+    expect(requests.length).toBe(count);
   });
-
   it("sends the cloud computer's calls to its own harness route", async () => {
     status = 200;
     payload = { result: { tools: [{ name: "screenshot" }] } };
@@ -131,15 +150,16 @@ describe("harness MCP capability proxy", () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
-  it("reports the device call's own timeout, not the default: the send hold, the send's phone job, the reconnect window and a margin", async () => {
+  it("does not attempt transport or emit timeout/recovery instructions for retired device tools", async () => {
     expect(DEVICE_PROXY_TIMEOUT_MS).toBe(OUTBOUND_HOLD_MS + PHONE_SEND_TIMEOUT_MS + PHONE_RECONNECT_WAIT_MS + 30_000);
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); }));
+    const transport = vi.fn(async () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); });
+    vi.stubGlobal("fetch", transport);
     try {
-      const answer = await harnessMcpRequest(frame("tools/call", { name: "phone_send", arguments: {} }), connection("device")) as { result: { content: Array<{ text: string }> } };
-      expect(answer.result.content[0]!.text).toContain("within 705 seconds");
+      expect(await harnessMcpRequest(frame("tools/call", { name: "phone_send", arguments: {} }), connection("device")))
+        .toMatchObject({ result: { isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] } });
+      expect(transport).not.toHaveBeenCalled();
     } finally { vi.unstubAllGlobals(); }
   });
-
   it("fails closed with an MCP tool refusal, but tools/list uses an RPC error", async () => {
     status = 403;
     payload = { error: "Browser tools are paused while a person controls this browser." };

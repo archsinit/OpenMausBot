@@ -4,6 +4,7 @@ import { Agent, fetch as undiciFetch } from "undici";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { json, readBody } from "../harness/http.ts";
+import { PHONE_AUTOMATION_DISABLED } from "../phone-automation.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { createOwnMcpHttpRoutes, ownMcpHttpRoutes } from "./own-mcp-http.ts";
 import type { RouteHandler } from "./table.ts";
@@ -58,6 +59,18 @@ const agentsHeaders = (settings: Record<string, string>) => ({ authorization: "B
   [AGENTS_ENV_HEADER]: Buffer.from(JSON.stringify(settings)).toString("base64url") });
 
 describe("OpenMausBot's own MCP servers over HTTP", () => {
+  it("device HTTP initialize/list/call stays inert without internal transport even with a retained token", async () => {
+    const count = internalCalls.length;
+    const initialized = await (await post("device", { jsonrpc: "2.0", id: 1, method: "initialize" })).json() as { result: { instructions?: string } };
+    expect(initialized.result.instructions).toBeUndefined();
+    expect(await read(await post("device", { jsonrpc: "2.0", id: 2, method: "tools/list" })))
+      .toEqual({ jsonrpc: "2.0", id: 2, result: { tools: [] } });
+    expect(await read(await post("device", { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "PHONE_LIST_EVENTS" } })))
+      .toMatchObject({ result: { isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] } });
+    expect(internalCalls.length).toBe(count);
+    expect((await post("device", { jsonrpc: "2.0", id: 4, method: "tools/list" }, {})).status).toBe(401);
+  });
+
   it("answers a browser session the way its stdio proxy does, with the turn's capability on every call", async () => {
     const init = await post("browser", { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {} } });
     expect(init.status).toBe(200);

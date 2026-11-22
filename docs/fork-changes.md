@@ -11,10 +11,10 @@ This is the fork-only inventory, not a list of upstream features or releases.
 | Active integration branch | `integration/upstream-0.1.173`, based on the complete 169 fork including its documentation; older trial branches retained |
 | Fork main | `e60945380a66b3354c8d498aeb8005fce52788c0`; production-trial acceptance/merge pending |
 | Production versus candidate | Production remains 0.1.169; 0.1.173 is integrated/tested/packaged on its separate branch, not installed |
-| Ordinary fresh-request overhead | Production 169: **7,375 Unicode characters / five tools**. Candidate 173: **7,339 / five tools** at a path 36 characters shorter; normalized initial payload matches 169, not an installed-173 measurement |
+| Ordinary fresh-request overhead | Production 169: **7,375 Unicode characters / five tools**. Pre-phone-removal candidate 173: **7,339 / five tools**, at a path 36 characters shorter. Phone-removal candidate measurements are recorded separately below/in the overhead ledger; no installed-173 measurement exists |
 | Split guide corpus | Candidate 173: **33 resources / 21,957 characters**, each below 1,400; production 169 corpus is 21,896. Neither corpus is loaded in full initially |
 
-The inventory describes the 173 integration. The 169 versions of the context/tool/policy changes and S1–S7 are already deployed. Reviewed 173 check-back guidance, expanded docs routing and S8–S9 remain candidate-only until deployment. Documentation/test commits do not change the installed package.
+The inventory describes the 173 integration plus the user's subsequent explicit phone-only automation removal (P3), which is not deployed. The 169 versions of the context/tool/policy changes and S1–S7 are already deployed. Reviewed 173 check-back guidance, expanded docs routing and S8–S9 remain candidate-only until deployment. Documentation/test commits do not change the installed package.
 
 ## 1. Prompt and context optimizations
 
@@ -48,8 +48,9 @@ Older unsupported Pi APIs retain eager behavior; unsupported scope enforcement f
 | --- | --- | --- | --- |
 | P1 | Allow appropriate authorized methods | Permit Playwright, SSH, native/provider tools and shell-launched browsers; do not impose a blanket built-in-tool-only method rule. Keep intended target/account, real permission refusals and foreground-control consent | `server/system-prompt.ts`, `server/indexed-context.ts`, `server/prompt-guides/computer-*.md`, `server/prompt-guides/surface.md` |
 | P2 | Use actual connectivity facts | Do not categorically declare Cloud-to-Tailscale/private-IP/SSH connections impossible. Check actual connectivity/authentication; app screen selection governs mounted app tools, not every independent authorized connection | `server/system-prompt.ts`, `server/surface-context.ts`, `server/surface.ts` |
+| P3 | Remove built-in phone automation, explicitly requested by user | No USB/ADB or paired-device PHONE_* mounts/tools, automatic phone-control/place/link prompts or bundled phone-harness skill. Stale settings/calls cannot activate it. Keep mobile chat/pairing/push/secure approvals and phone data; leave desktop/browser, Data and independently authorized custom connections intact | `server/phone-automation.ts`, `server/index.ts`, phone/device proxies/hosts/routes, `server/skill-library.ts`; [removal record](phone-automation-removal.md) |
 
-These are model-guidance changes, not backend permission grants. They do not promise installed automation software or working network access, authorize a different target/account, permit searching unrelated keys or allow bypassing a refusal.
+P1–P2 are model-guidance changes, not backend permission grants. P3 is a deliberate phone-only feature retirement and runtime refusal, not a context-size optimization. They do not promise installed automation software or working network access, authorize a different target/account, permit searching unrelated keys or allow bypassing a refusal.
 
 ## 4. Scoped runtime correctness/security repairs
 
@@ -83,7 +84,7 @@ Verification details and limitations live in [the 169 production record](upstrea
 
 ## Explicitly unchanged or excluded
 
-- **No intentional upstream feature retirement in this maintained fork.** Browser/desktop/phone automation, Data/DuckDB, widgets, publishing, teams and supported helpers remain subject to their normal settings, runtime availability and permissions.
+- **Built-in phone automation is the sole explicitly requested retirement.** Browser/desktop automation, Data/DuckDB, widgets, publishing, teams and supported helpers remain subject to their normal settings, runtime availability and permissions. Mobile chat/pairing/push/secure approvals and stored phone data are preserved; phone-connectivity help remains available when requested. Authored phone facts, third-party AgentPhone/contact integrations and independent authorized connections are not globally filtered.
 - Data was explicitly retained at the user's request. Its 700-character guide is on demand; an ordinary indexed turn retains a 47-character availability pointer. No databases were deleted.
 - The old approximately 5.8k-character reduced-feature branch is separate and is not part of this implementation. Its removals must not be copied back.
 - Native tool implementations and schemas are not replaced with generic execute-anything wrappers to obtain context savings. Listed safety repairs intentionally change the defective runtime checks.

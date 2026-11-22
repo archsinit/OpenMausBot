@@ -20,7 +20,7 @@ export function createToolDiscovery(pi: PiExtensionApi, allowed: (name: string) 
       pi.registerTool({
         name,
         label: "Search tools",
-        description: "Find and load up to 3 permitted tools by capability or server (questions, email, browser, computer, data, phone, apps). Returns exact names for the next tool call; repeat a broad query to load more matches. Never runs them.",
+        description: "Find and load up to 3 permitted tools by capability or server (questions, email, browser, computer, data, apps). Returns exact names for the next tool call; repeat a broad query to load more matches. Never runs them.",
         parameters: Type.Object({ query: Type.String({ minLength: 1, maxLength: 1000 }) }),
         async execute(_id, params) {
           if (!allowed(name)) throw new Error("Tool selection enforcement is unavailable");

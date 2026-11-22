@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { PHONE_AUTOMATION_DISABLED, phoneAutomationEnabled } from "../phone-automation.ts";
+
 import { isPhoneWrite } from "../../shared/phone-apps.ts";
 import type { PhoneJobDelivery, PhoneJobOutcome } from "../../shared/phone-jobs.ts";
 
@@ -43,6 +45,7 @@ export class PhoneJobs {
    * is dequeued only when no in-turn job is waiting. Background jobs are reads only: the queue refuses a write tool with
    * {ok:false, code:"unsupported"}. */
   async request(key: string, tool: string, args: Record<string, unknown>, options: PhoneJobOptions): Promise<PhoneJobOutcome> {
+    if (!phoneAutomationEnabled()) return { ok: false, code: "denied", error: PHONE_AUTOMATION_DISABLED };
     const background = options.background === true;
     if (background && isPhoneWrite(tool)) return { ok: false, code: "unsupported", error: "Background checks only read the phone." };
     if (this.closed) return { ok: false, code: "offline", error: RESTARTING };
@@ -86,12 +89,13 @@ export class PhoneJobs {
   }
   /** The newest poll wins: one whose client dropped never takes the next job. */
   async poll(key: string, gone?: AbortSignal): Promise<PhoneJobDelivery | null> {
-    if (this.closed) return null;
+    if (!phoneAutomationEnabled()) this.drop(key, PHONE_AUTOMATION_DISABLED);
+    if (this.closed || gone?.aborted) return null;
     const phone = this.phone(key);
     const mine = ++phone.polls;
     phone.wake?.();
     const next = (): PhoneJobDelivery | null => {
-      if (this.closed || phone.polls !== mine || gone?.aborted) return null;
+      if (!phoneAutomationEnabled() || this.closed || phone.polls !== mine || gone?.aborted) return null;
       const job = this.front(key, phone);
       if (!job) return null;
       this.send(key, phone, job);
@@ -119,6 +123,7 @@ export class PhoneJobs {
   }
   /** The phone is about to run the job: true while its turn is still waiting for it. */
   lease(key: string, jobId: string): boolean {
+    if (!phoneAutomationEnabled()) { this.drop(key, PHONE_AUTOMATION_DISABLED); return false; }
     const phone = this.phones.get(key);
     const job = phone?.jobs.get(jobId);
     if (!phone || job?.sent !== true) return false;
@@ -128,6 +133,7 @@ export class PhoneJobs {
     return false;
   }
   complete(key: string, jobId: string, outcome: PhoneJobOutcome): void {
+    if (!phoneAutomationEnabled()) { this.drop(key, PHONE_AUTOMATION_DISABLED); throw failure(PHONE_AUTOMATION_DISABLED); }
     const phone = this.phones.get(key);
     const job = phone?.jobs.get(jobId);
     if (!phone || !job || !job.sent) throw failure("This job expired; it will not be replayed.");
@@ -149,6 +155,7 @@ export class PhoneJobs {
     phone.wake?.();
   }
   busy(key: string): boolean {
+    if (!phoneAutomationEnabled()) return false;
     for (const job of this.phones.get(key)?.jobs.values() ?? []) if (job.sent) return true;
     return false;
   }

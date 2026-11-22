@@ -1,9 +1,10 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { flushDecisionLog } from "../decision-log.ts";
+import { flushDecisionLog, readDecisions } from "../decision-log.ts";
+import { PHONE_AUTOMATION_DISABLED } from "../phone-automation.ts";
 import type { BotRecord } from "../store.ts";
 import { removeTempDir } from "../testing/cleanup.ts";
 import { createPhoneHost } from "./host.ts";
@@ -35,7 +36,7 @@ function fixture() {
     inRoom: () => false, appendMessage: (_thread, message) => { messages.push(message); }, active: () => true,
   });
   const request = () => host.handle({ method: "tools/call", params: { name: "PHONE_DELETE_EVENT", arguments: { id: "event-1" } } }, TURN, () => {});
-  return { registry, jobs, state, messages, request };
+  return { dir, registry, jobs, state, messages, request, host };
 }
 
 type Fixture = ReturnType<typeof fixture>;
@@ -50,43 +51,42 @@ const changes: Array<[string, (h: Fixture) => void]> = [
   ["the selected phone is removed", h => { h.registry.remove(KEY); }],
 ];
 
-describe.each(changes)("phone job revocation when %s", (_name, revoke) => {
-  it("does not dequeue the queued deletion", async () => {
+describe.each(changes)("retired phone automation when %s", (_name, revoke) => {
+  it("cannot dispatch before or after the transition, and preserves the resulting phone records", async () => {
     const h = fixture();
-    const blocking = h.jobs.request(KEY, "PHONE_LIST_EVENTS", {}, { active: () => true, timeoutMs: 45_000, offlineText: "offline", online: () => true });
-    const first = (await h.jobs.poll(KEY))!;
-    expect(h.jobs.lease(KEY, first.id)).toBe(true);
-    const pending = h.request();
+    const request = vi.spyOn(h.jobs, "request");
+    const before = readFileSync(join(h.dir, "phones.json"), "utf8");
+    const refusal = { isError: true, content: [{ type: "text", text: PHONE_AUTOMATION_DISABLED }], structuredContent: { code: "refused", error: PHONE_AUTOMATION_DISABLED } };
+    expect(await h.request()).toEqual(refusal);
+    expect(readFileSync(join(h.dir, "phones.json"), "utf8")).toBe(before);
     revoke(h);
-    h.jobs.complete(KEY, first.id, { ok: true, result: { events: [] } });
-    await blocking;
-    const gone = new AbortController();
-    const poll = h.jobs.poll(KEY, gone.signal);
-    gone.abort();
-    expect(await poll).toBeNull();
-    expect(await pending).toMatchObject({ isError: true });
-    expect(h.messages).toEqual([]);
-  });
-
-  it("refuses a lease for the delivered deletion", async () => {
-    const h = fixture();
-    const pending = h.request();
-    const job = (await h.jobs.poll(KEY))!;
-    revoke(h);
-    expect(h.jobs.lease(KEY, job.id)).toBe(false);
-    expect(await pending).toMatchObject({ isError: true });
-    expect(h.messages).toEqual([]);
-  });
-
-  it("refuses a result for the leased deletion", async () => {
-    const h = fixture();
-    const pending = h.request();
-    const job = (await h.jobs.poll(KEY))!;
-    expect(h.jobs.lease(KEY, job.id)).toBe(true);
-    revoke(h);
-    expect(() => h.jobs.complete(KEY, job.id, { ok: true, result: { deleted: true } })).toThrow(/expired/);
-    expect(await pending).toMatchObject({ isError: true });
+    const after = readFileSync(join(h.dir, "phones.json"), "utf8");
+    const records = structuredClone(h.registry.list(null, () => false));
+    const check = vi.fn();
+    expect(await h.host.handle({ method: "tools/list" }, TURN, check)).toEqual({ tools: [], instructions: "" });
+    expect(await h.request()).toEqual(refusal);
+    expect(check).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    const mint = vi.fn(() => "legacy-token");
+    const bot = h.state.bot ?? { id: "helper", name: "Deleted helper" } as BotRecord;
+    expect(h.host.integration(bot, h.state.owner, mint, "http://127.0.0.1:1")).toBeNull();
+    expect(mint).not.toHaveBeenCalled();
+    expect(h.host.mounts(bot, h.state.owner)).toBe(false);
+    expect(h.host.prompt(bot, h.state.owner)).toBe("");
+    expect(h.host.withheld(bot, h.state.owner)).toBe("");
+    expect(h.host.parts(bot, h.state.owner, "phone").map(part => part.text)).toEqual(["", ""]);
+    expect(h.host.toolListing()).toBeNull();
+    expect(h.jobs.busy(KEY)).toBe(false);
+    expect(await h.jobs.poll(KEY, AbortSignal.timeout(10))).toBeNull();
+    expect(h.jobs.lease(KEY, "legacy-job")).toBe(false);
+    expect(() => h.jobs.complete(KEY, "legacy-job", { ok: true, result: { deleted: true } })).toThrow(PHONE_AUTOMATION_DISABLED);
     expect(h.messages).toEqual([]);
     expect(h.registry.get(KEY)?.lastUsedAt ?? null).toBeNull();
+    expect(h.registry.list(null, () => false)).toEqual(records);
+    expect(readFileSync(join(h.dir, "phones.json"), "utf8")).toBe(after);
+    const reloaded = new PhoneRegistry(join(h.dir, "phones.json"));
+    expect(reloaded.list(null, () => false)).toEqual(records);
+    await flushDecisionLog(h.dir);
+    expect(readDecisions(h.dir, 200)).toEqual([]);
   });
 });

@@ -13,6 +13,25 @@ import { makeFakeDriver } from "../testing/fake-driver.ts";
 import { ENGINE_LIST_REUSE_MS, ProviderRegistry, SNAPSHOT_DEADLINE_MS, SNAPSHOT_REUSE_MS } from "./registry.ts";
 
 describe("ProviderRegistry", () => {
+  it.each(["acp", "openai-chat", "claude", "codex", "pi"])("reports effective phone capabilities false for %s without changing other capabilities", async (kind) => {
+    const fake = makeFakeDriver({ kind });
+    const registry = new ProviderRegistry([fake.driver]);
+    await registry.load({ engine: { driver: kind }, unavailable: { driver: "unknown" } });
+    const live = registry.get("engine")!;
+    Object.assign(live.adapter.capabilities, {
+      phoneMcp: true, deviceMcp: true, dataMcp: true, emailMcp: true,
+      agentsMcp: true, computerMcp: true, browserMcp: true, images: true,
+    });
+    try {
+      const [effective, unavailable] = await registry.describe();
+      expect(effective.capabilities).toMatchObject({
+        phoneMcp: false, deviceMcp: false, dataMcp: true, emailMcp: true,
+        agentsMcp: true, computerMcp: true, browserMcp: true, images: true,
+      });
+      expect(unavailable.capabilities).toMatchObject({ phoneMcp: false, deviceMcp: false });
+    } finally { await registry.disposeAll(); }
+  });
+
   it("creates live instances for known drivers", async () => {
     const fake = makeFakeDriver();
     const registry = new ProviderRegistry([fake.driver]);

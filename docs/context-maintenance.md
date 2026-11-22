@@ -1,8 +1,10 @@
-# Maintaining the context-only fork
+# Maintaining the context-optimized fork
 
 See [our fork-only change inventory](fork-changes.md) for the current customizations, repair status and source locations.
 
-This branch keeps upstream features, settings, APIs, tool implementations, validation, approvals and permissions. The local changes concern instruction text and the declarations included in model context; they do not retire features or replace tool execution with a generic wrapper.
+This branch preserves upstream features and permissions except the user's explicit removal of built-in phone automation. USB/ADB and paired-device PHONE_* tools, their mounts, automatic phone-control/location/link instructions and bundled phone-harness skill are disabled/removed. Retained flags, grants, capabilities and stale calls must not reactivate them. Mobile chat, pairing, push, secure credential approvals and stored phone records remain. This is not a blanket ban on independent authorized connections or a purge of authored phone-related facts; see [the removal record](phone-automation-removal.md).
+
+All other context changes concern instruction text and declarations, not feature retirement or generic replacements for tool execution. Data/DuckDB, browser/desktop automation, validation and safety repairs remain intact.
 
 ## Small integration seams
 
@@ -32,7 +34,7 @@ The guide catalog is copied by the existing server bundler. npm, Electron and Do
 
 ## Tool discovery contract
 
-The initial standard Pi loadout is `read`, `bash`, `edit`, `write`, `search_tools` (a collision-safe name is used if needed). All original permitted tools remain registered. Discovery activates at most three matching original names/schemas per call and never executes their actions. Literal names take priority; repeated broad searches advance through inactive matches so ambiguous tools are not stranded. Exact case-sensitive names remain distinguishable. Original tool callbacks and approval/scope checks run when invoked.
+The initial standard Pi loadout is `read`, `bash`, `edit`, `write`, `search_tools` (a collision-safe name is used if needed). All retained original permitted tools remain registered; retired built-in phone tools are not mounted or discoverable. Discovery activates at most three matching original names/schemas per call and never executes their actions. Literal names take priority; repeated broad searches advance through inactive matches so ambiguous tools are not stranded. Exact case-sensitive names remain distinguishable. Original tool callbacks and approval/scope checks run when invoked.
 
 Loaded declarations remain available during the run; using more capabilities can naturally grow context. Existing conversation history and actual authored content are not deleted to meet a size target.
 
@@ -40,7 +42,7 @@ Loaded declarations remain available during the run; using more capabilities can
 
 Keep the [fork-only change inventory](fork-changes.md) and [fresh-request overhead ledger](prompt-overhead-history.md) current. Record intentional source/policy/repair differences separately from upstream features, and use measured candidate/installed results with component breakdowns and comparison limits.
 
-1. Merge upstream into this branch, not the old feature-removal branch. Review conflicts only at the seams above; do not copy retirement fences or alter capability registries.
+1. Merge upstream into this branch, not the old feature-removal branch. Preserve the explicit phone-only retirement and its effective capability/RPC/job fences; audit new phone mounts, skills and protocol paths so upstream cannot silently restore them. Do not import the older branch's unrelated browser/desktop/Data removals or alter other capability registries.
 2. Run prompt/default-output fingerprints, brief-guide semantic/length contracts, unknown-prose passthrough, memory/fact preservation, reader fallback, scope, discovery completeness and approval tests. A larger fallback prompt is safer than silently dropping new upstream policy.
 3. Review new upstream instructions before updating compatibility baselines, brief guides or fingerprints. Retain mandatory safety inline; offload procedures, not new permission rules or actual user data.
 4. Build the server and run the isolated packaged smoke. Check both root and nested MCP entry points can load the complete resource tree without repository dependencies.
@@ -54,4 +56,4 @@ The 0.1.167, 0.1.169 and 0.1.173 trials include bounded upstream correctness/sec
 
 ## Limits
 
-This is a maintained fork, not a guarantee of conflict-free merges. Unknown SDKs or new upstream prose may deliberately fall back to a larger prompt until reviewed. Native OS installers, real browser/phone control and live provider quality are separate qualification gates; context tests must not exercise the user's live data to prove those workflows.
+This is a maintained fork, not a guarantee of conflict-free merges. Unknown SDKs or new upstream prose may deliberately fall back to a larger prompt until reviewed. Native OS installers, real browser control and live provider quality are separate qualification gates; context tests must not exercise the user's live data. Built-in phone control is deliberately unavailable, not an unqualified retained feature.

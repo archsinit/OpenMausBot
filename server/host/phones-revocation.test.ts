@@ -8,6 +8,9 @@ import { afterEach, expect, it, vi } from "vitest";
 import * as atomic from "../atomic.ts";
 import { flushDecisionLog } from "../decision-log.ts";
 import { json, readBody } from "../harness/http.ts";
+import { PHONE_AUTOMATION_DISABLED } from "../phone-automation.ts";
+import { PhoneJobs } from "../phones/jobs.ts";
+import { PhoneRegistry } from "../phones/registry.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import { dispatchRoutes } from "../routes/table.ts";
 import { SessionRegistry } from "../sessions.ts";
@@ -80,23 +83,28 @@ it("revoking a session removes its phone and ends its pending poll before a late
   expect(h.phones.fromPhone({ kind: "session", session: h.session, via: "bearer", scopes: ["admin", "client"] })).toBe(false);
 });
 
-it("revoking a session fails both a leased job and a queued job", async () => {
+it("revocation drops the phone's state even though requests and stale leases cannot create work", async () => {
   const h = await fixture();
-  const first = h.request();
-  const { body: { job } } = await h.call("GET", "/api/phones/self/jobs");
-  expect((await h.call("POST", `/api/phones/self/jobs/${job.id}/lease`)).body).toEqual({ active: true });
-  const second = h.request();
-  h.sessions.revoke(h.paired.session.id);
-  const ended = await Promise.race([
-    Promise.all([first, second]),
-    new Promise<null>(resolve => { const timer = setTimeout(() => resolve(null), 1000); timer.unref(); }),
-  ]);
-  expect(ended).toEqual([expect.objectContaining({ isError: true }), expect.objectContaining({ isError: true })]);
+  const key = `session:${h.paired.session.id}`;
+  const drop = vi.spyOn(PhoneJobs.prototype, "drop");
+  expect(await h.request()).toMatchObject({ isError: true, content: [{ text: PHONE_AUTOMATION_DISABLED }] });
+  expect((await h.call("POST", "/api/phones/self/jobs/stale-job/lease")).body).toEqual({ active: false });
+  expect((await h.call("POST", "/api/phones/self/jobs/stale-job/result", { ok: true, result: "must not apply" })).status).toBe(409);
+  const poll = h.call("GET", "/api/phones/self/jobs");
+  await h.polling;
+  expect(await h.request()).toMatchObject({ isError: true });
+  expect(h.sessions.revoke(h.paired.session.id)).toBe(true);
+  expect(await poll).toMatchObject({ status: 401 });
+  expect(drop).toHaveBeenCalledWith(key, "This phone's access changed.");
+  expect(new PhoneRegistry(join(h.dir, "phones.json")).get(key)).toBeUndefined();
+  expect((await h.call("POST", "/api/phones/self/jobs/stale-job/lease")).status).toBe(401);
 });
 
-it("a phone save failure does not interrupt session revocation or leave its job waiting", async () => {
+it("a phone save failure does not interrupt session revocation or leave its poll waiting", async () => {
   const h = await fixture();
   const pending = h.request();
+  const poll = h.call("GET", "/api/phones/self/jobs");
+  await h.polling;
   const write = atomic.writeFileAtomic;
   vi.spyOn(atomic, "writeFileAtomic").mockImplementation((file, ...args) => {
     if (file === join(h.dir, "phones.json")) throw Object.assign(new Error("fixture permission denied"), { code: "EACCES" });
@@ -108,4 +116,6 @@ it("a phone save failure does not interrupt session revocation or leave its job 
   expect(notified).toBe(true);
   expect(new SessionRegistry({ file: join(h.dir, "sessions.json") }).isLive(h.paired.session.id)).toBe(false);
   expect(await pending).toMatchObject({ isError: true });
+  expect(await poll).toMatchObject({ status: 401 });
+  expect(h.phones.fromPhone({ kind: "session", session: h.session, via: "bearer", scopes: ["admin", "client"] })).toBe(false);
 });

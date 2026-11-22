@@ -3,25 +3,34 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { WebSocket } from "ws";
+import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import { PHONE_MCP_SERVER } from "../shared/phone-apps.ts";
+import { PHONE_AUTOMATION_DISABLED } from "./phone-automation.ts";
 import { freePortBlock } from "./testing/ports.ts";
 import { removeTempDir, waitForExit } from "./testing/cleanup.ts";
 import { fakePhone, usbPhoneLine } from "./testing/fake-phone.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const KEY = "isolated-disabled-phone-claim-capability";
+const USB_PHONE = "SYNTHETIC_PHONE1";
 let child: ChildProcess;
 let fixtureHome = "";
 let base = "";
 let dumpFile = "";
 let finishFile = "";
 let stderr = "";
-const PHONE_BUSY_ERROR = "another thread is using the phone";
-const USB_PHONE = "PHONE1";
+let phone: ReturnType<typeof fakePhone>;
+const bots: string[] = [];
+const rooms: string[] = [];
+const request = (method: string, path: string, body?: unknown, token?: string) => fetch(base + path, {
+  method, headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(5_000),
+});
 const api = async (method: string, path: string, body?: unknown) => {
-  const r = await fetch(base + path, { method, headers: { "content-type": "application/json" },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-  const result = await r.json() as any;
-  expect(r.ok, `${method} ${path}: ${JSON.stringify(result)}`).toBe(true);
+  const response = await request(method, path, body);
+  const result = await response.json() as any;
+  expect(response.ok, `${method} ${path}: ${JSON.stringify(result)}`).toBe(true);
   return result;
 };
 async function until<T>(read: () => T | Promise<T>, accept: (value: T) => boolean): Promise<T> {
@@ -33,84 +42,43 @@ async function until<T>(read: () => T | Promise<T>, accept: (value: T) => boolea
     await new Promise(r => setTimeout(r, 40));
   }
 }
-// The fake CLI writes its dump in one go; a poll can land mid-write, so a partial file is "not yet".
-const dump = () => until(() => {
-  if (!existsSync(dumpFile)) return null;
-  try { return JSON.parse(readFileSync(dumpFile, "utf8")); } catch { return null; }
-}, Boolean);
 const idle = (botId: string) => until(() => api("GET", "/api/bots?messages=0"), s => !s.bots.find((b: any) => b.id === botId)?.busy);
 const busy = (botId: string) => until(() => api("GET", "/api/bots?messages=0"), s => s.bots.find((b: any) => b.id === botId)?.busy === true);
-const phoneSpec = (d: any) => {
-  expect(d.mcpConfig?.mcpServers?.phone, "phone tools should be mounted").toBeTruthy();
-  return d.mcpConfig.mcpServers.phone;
-};
-const holdDirectTurn = async (botId: string, text: string) => {
+const launch = async (path: string, text: string) => {
   rmSync(dumpFile, { force: true });
-  await api("POST", `/api/bots/${botId}/messages`, { text });
-  return phoneSpec(await dump());
+  await api("POST", path, { text });
+  const seen = await until<{ mcpConfig: { mcpServers: Record<string, unknown> } } | null>(() => {
+    if (!existsSync(dumpFile)) return null;
+    try { return JSON.parse(readFileSync(dumpFile, "utf8")); } catch { return null; }
+  }, Boolean);
+  if (!seen) throw new Error("Fake engine did not record its launch");
+  expect(seen.mcpConfig?.mcpServers).toBeTruthy();
+  expect(seen.mcpConfig.mcpServers.phone).toBeUndefined();
+  expect(seen.mcpConfig.mcpServers[PHONE_MCP_SERVER]).toBeUndefined();
+  expect(JSON.stringify(seen.mcpConfig)).not.toContain("OMB_PHONE_TOKEN");
 };
-const holdRoomTurn = async (groupId: string, text: string) => {
-  rmSync(dumpFile, { force: true });
-  await api("POST", `/api/groups/${groupId}/messages`, { text });
-  return phoneSpec(await dump());
+const makeBot = async (name: string) => {
+  const { bot } = await api("POST", "/api/bots", { name });
+  bots.push(bot.id);
+  return bot;
 };
-const noPhoneConflict = async (...botIds: string[]) => {
-  const state = await api("GET", "/api/bots?messages=50");
-  for (const botId of botIds) {
-    const bot = state.bots.find((b: any) => b.id === botId);
-    expect(JSON.stringify(bot?.messages ?? [])).not.toContain(PHONE_BUSY_ERROR);
-  }
+const mint = async (botId: string, threadId: string, kind = "phone") => {
+  const response = await fetch(base + "/api/testing/internal-capability", {
+    method: "POST", headers: { "content-type": "application/json", "x-openmausbot-test-capability": KEY },
+    body: JSON.stringify({ botId, threadId, kind }), signal: AbortSignal.timeout(5_000),
+  });
+  expect(response.status).toBe(201);
+  return (await response.json() as { token: string }).token;
 };
-
-// Speak just enough MCP to one spawned phone proxy: initialize, then tools/call frames, collected by id.
-async function withPhoneProxy<T>(spec: any, run: (call: (name: string) => Promise<any>) => Promise<T>): Promise<T> {
-  // Node acts as an inert cross-platform ADB; never discover or contact a real attached phone.
-  const proxy = spawn(spec.command, spec.args, { cwd: fixtureHome,
-    env: { ...process.env, ...spec.env, HOME: fixtureHome, USERPROFILE: fixtureHome, OMB_ADB_PATH: process.execPath },
-    stdio: ["pipe", "pipe", "ignore"] });
-  try {
-    const responses = new Map<number, any>();
-    const wakes: Array<() => void> = [];
-    let buffer = "";
-    proxy.stdout!.on("data", (chunk: Buffer) => {
-      buffer += chunk.toString("utf8");
-      let newline: number;
-      while ((newline = buffer.indexOf("\n")) >= 0) {
-        const line = buffer.slice(0, newline);
-        buffer = buffer.slice(newline + 1);
-        if (!line.trim()) continue;
-        try {
-          const message = JSON.parse(line);
-          if (message.id !== undefined) {
-            responses.set(message.id, message);
-            for (const wake of wakes.splice(0)) wake();
-          }
-        } catch {}
-      }
-    });
-    const send = (id: number, method: string, params: unknown) =>
-      proxy.stdin!.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
-    const awaitResponse = async (id: number) => until(() => {
-      if (responses.has(id)) return responses.get(id);
-      if (proxy.exitCode !== null) throw new Error(`phone proxy exited early: ${proxy.exitCode}`);
-      return null;
-    }, Boolean);
-    send(1, "initialize", { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "phone-claim-test", version: "1" } });
-    await awaitResponse(1);
-    proxy.stdin!.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
-    let nextId = 2;
-    return await run(async (name: string) => {
-      send(nextId, "tools/call", { name, arguments: {} });
-      return awaitResponse(nextId++);
-    });
-  } finally {
-    proxy.kill("SIGKILL");
-  }
-}
+const claim = (token?: string, query = "") => request("POST", "/api/internal/phone/claim" + query, {}, token);
+const disabled = async (token: string) => {
+  const response = await claim(token);
+  expect(response.status).toBe(403);
+  expect(await response.json()).toEqual({ error: PHONE_AUTOMATION_DISABLED });
+};
 
 beforeAll(async () => {
   fixtureHome = mkdtempSync(join(tmpdir(), "omb-phone-claim-"));
-  writeFileSync(join(fixtureHome, "devices"), 'process.stdout.write("List of devices attached\\n");');
   dumpFile = join(fixtureHome, "dump.json");
   finishFile = join(fixtureHome, "finish");
   const data = join(fixtureHome, "data");
@@ -118,19 +86,20 @@ beforeAll(async () => {
   mkdirSync(data); mkdirSync(join(ui, "assets"), { recursive: true });
   writeFileSync(join(ui, "index.html"), "<title>Phone claim</title>");
   writeFileSync(join(ui, "assets", "test.css"), "body{}");
-  writeFileSync(join(data, "config.json"), JSON.stringify({ instances: { claude: {
+  writeFileSync(join(data, "config.json"), JSON.stringify({ features: { usbPhoneTakeover: true }, instances: { claude: {
     driver: "claudeAgent", config: { cli: join(ROOT, "server/testing/fake-claude-cli.ts") },
     environment: { FAKE_CLAUDE_MODE: "slow", FAKE_CLAUDE_DUMP: dumpFile, FAKE_CLAUDE_SLOW_FINISH_GATE: finishFile },
   } } }));
+  phone = fakePhone({ devices: usbPhoneLine(USB_PHONE), under: fixtureHome });
   const port = await freePortBlock([0, 1]);
   base = `http://127.0.0.1:${port}`;
-  const serverAdb = fakePhone({ devices: usbPhoneLine(USB_PHONE), under: fixtureHome }).adbPath;
   child = spawn(process.execPath, [join(ROOT, "server/index.ts")], {
     cwd: ROOT, env: {
       PATH: process.env.PATH, HOME: fixtureHome, USERPROFILE: fixtureHome, OMB_DATA_DIR: data,
       APPDATA: join(fixtureHome, "appdata"), LOCALAPPDATA: join(fixtureHome, "localappdata"),
       TEMP: fixtureHome, TMP: fixtureHome, TMPDIR: fixtureHome,
-      OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), OMB_STATIC_DIR: ui, OMB_ADB_PATH: serverAdb,
+      OMB_PORT: String(port), OMB_WEBHOOK_PORT: String(port + 1), OMB_STATIC_DIR: ui, OMB_ADB_PATH: phone.adbPath,
+      OMB_TEST_INTERNAL_CAPABILITY_KEY: KEY,
     }, stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout!.on("data", () => {});
@@ -145,138 +114,71 @@ afterAll(async () => {
   await waitForExit(child, { signal: "SIGTERM" });
   if (fixtureHome) await removeTempDir(fixtureHome);
 });
-const bots: string[] = [];
-const rooms: string[] = [];
 afterEach(async () => {
   writeFileSync(finishFile, "finish");
   for (const id of rooms.splice(0)) await api("POST", `/api/groups/${id}/interrupt`, {});
   for (const id of bots.splice(0)) {
-    await api("POST", `/api/bots/${id}/interrupt`, {}).catch(() => undefined);
-    await idle(id).catch(() => undefined);
-    await api("DELETE", `/api/bots/${id}`).catch(() => undefined);
+    await api("POST", `/api/bots/${id}/interrupt`, {});
+    await idle(id);
+    await api("DELETE", `/api/bots/${id}`);
   }
+  expect(phone.calls()).toEqual([]);
+  expect(existsSync(join(phone.dir, "control.hex"))).toBe(false);
 });
-const makeBot = (name: string) => api("POST", "/api/bots", { name }).then(r => {
-  bots.push(r.bot.id);
-  return r.bot;
+
+it("a persisted USB takeover flag cannot list, stream or control a connected synthetic phone", async () => {
+  expect(JSON.parse(readFileSync(join(fixtureHome, "data", "config.json"), "utf8")).features.usbPhoneTakeover).toBe(true);
+  expect((await request("GET", "/api/usb-phones")).status).toBe(404);
+  const stream = `/api/usb-phones/${USB_PHONE}/stream`;
+  expect((await request("GET", stream)).status).toBe(404);
+  await new Promise<void>((resolve, reject) => {
+    const socket = new WebSocket(base.replace("http:", "ws:") + stream, { origin: base, handshakeTimeout: 5_000 });
+    socket.once("open", () => { socket.terminate(); reject(new Error("retired phone stream opened")); });
+    socket.once("unexpected-response", (_req, response) => {
+      try { expect(response.statusCode).toBe(404); response.resume(); socket.terminate(); resolve(); } catch (error) { reject(error); }
+    });
+    socket.once("error", reject);
+  });
+  expect((await request("POST", stream, { type: "take" })).status).toBe(404);
 });
-const makeRoom = async (name: string, botId: string) => {
-  const { group } = await api("POST", "/api/groups", { name, memberIds: [botId],
-    setup: { bulletin: "", defaultResponder: { kind: "member", botId } } });
+
+it("phone trigger words never mount USB or paired-phone tools in direct and room turns", async () => {
+  rmSync(finishFile, { force: true });
+  const direct = await makeBot("Synthetic direct phone request");
+  await launch(`/api/bots/${direct.id}/messages`, "open Uber on my Android phone");
+  await busy(direct.id);
+  const member = await makeBot("Synthetic room phone request");
+  const { group } = await api("POST", "/api/groups", { name: "Synthetic phone room", memberIds: [member.id],
+    setup: { bulletin: "", defaultResponder: { kind: "member", botId: member.id } } });
   rooms.push(group.id);
-  return group;
-};
-const roomIdle = (groupId: string) => until(() => api("GET", "/api/bots?messages=0"), s => s.groups.find((g: any) => g.id === groupId)?.working !== true);
-
-describe("features.usbPhoneTakeover on the real server", () => {
-  it("is off until set, is kept once set, and the USB phone list answers only while it is on", async () => {
-    const reported = async () => (await api("GET", "/api/config")).features.usbPhoneTakeover;
-    const list = () => fetch(base + "/api/usb-phones");
-    expect(await reported()).toBe(false);
-    expect((await list()).status).toBe(404);
-    try {
-      await api("PATCH", "/api/config", { features: { usbPhoneTakeover: true } });
-      expect(await reported()).toBe(true);
-      expect(JSON.parse(readFileSync(join(fixtureHome, "data", "config.json"), "utf8")).features.usbPhoneTakeover).toBe(true);
-      expect(await (await list()).json()).toEqual({
-        available: true,
-        devices: [{ serial: USB_PHONE, state: "device", connection: "usb", model: "Pixel 8 Pro" }],
-      });
-    } finally {
-      await api("PATCH", "/api/config", { features: { usbPhoneTakeover: false } });
-    }
-    expect(await reported()).toBe(false);
-    expect((await list()).status).toBe(404);
-  });
+  await launch(`/api/groups/${group.id}/messages`, "read the screen on my mobile phone");
 });
 
-describe("Lazy phone claim on the real server", () => {
-  it("rejects a retained proxy after its turn settles, before and after a new owner claims", async () => {
-    rmSync(finishFile, { force: true });
-    const holder = await makeBot("Old retained phone caller");
-    const spec = await holdDirectTurn(holder.id, "read my phone");
-    await withPhoneProxy(spec, async (oldCall) => {
-      expect((await oldCall("status")).result.isError).toBeUndefined();
-      writeFileSync(finishFile, "finish");
-      await idle(holder.id);
-      const afterSettlement = await oldCall("status");
-      expect(afterSettlement.result.isError).toBe(true);
-      expect(afterSettlement.result.content[0].text).toContain("no longer has phone access");
-      rmSync(finishFile, { force: true });
-      const next = await makeBot("New phone caller");
-      const nextSpec = await holdDirectTurn(next.id, "read my phone");
-      await withPhoneProxy(nextSpec, async (newCall) => {
-        expect((await newCall("status")).result.isError).toBeUndefined();
-        const response = await oldCall("status");
-        expect(response.result.isError, JSON.stringify(response)).toBe(true);
-        expect(response.result.content[0].text).toContain("no longer has phone access");
-      });
-    });
-  });
-  it("mounts the phone for trigger words on both turn paths without claiming it", async () => {
-    rmSync(finishFile, { force: true });
-    const holder = await makeBot("Android words holder");
-    const holderSpec = await holdDirectTurn(holder.id, "help me review this android build log");
-    expect(holderSpec.env.OMB_PHONE_TOKEN).toBeTruthy();
-    await busy(holder.id);
-
-    const roomBot = await makeBot("Room phone words");
-    const room = await makeRoom("Phone words room", roomBot.id);
-    await holdRoomTurn(room.id, "draft a note about my mobile app plans");
-    await until(() => api("GET", "/api/bots?messages=0"), s => s.groups.find((g: any) => g.id === room.id)?.working === true);
-
-    const second = await makeBot("Second phone asker");
-    await holdDirectTurn(second.id, "open uber on my phone");
-    await busy(second.id);
-    await noPhoneConflict(holder.id, roomBot.id, second.id);
-  });
-
-  it("holds no claim when the trigger word only appears in room history", async () => {
-    rmSync(finishFile, { force: true });
-    const roomBot = await makeBot("Room history android");
-    const room = await makeRoom("Room history phone room", roomBot.id);
-    await holdRoomTurn(room.id, "help me fix this android gradle error");
-    writeFileSync(finishFile, "finish");
-    await roomIdle(room.id);
-
-    rmSync(finishFile, { force: true });
-    await holdRoomTurn(room.id, "now give a short status update");
-    await until(() => api("GET", "/api/bots?messages=0"), s => s.groups.find((g: any) => g.id === room.id)?.working === true);
-
-    const other = await makeBot("Unrelated phone user");
-    await holdDirectTurn(other.id, "open uber on my phone");
-    await busy(other.id);
-    await noPhoneConflict(roomBot.id, other.id);
-  });
-
-  it("claims at the first tool call, blocks the concurrent caller, and releases at turn end", async () => {
-    rmSync(finishFile, { force: true });
-    const holder = await makeBot("First phone caller");
-    const holderSpec = await holdDirectTurn(holder.id, "read what is on my phone");
-    const other = await makeBot("Concurrent phone caller");
-    const otherSpec = await holdDirectTurn(other.id, "open uber on my phone");
-
-    await withPhoneProxy(holderSpec, async (call) => {
-      const status = await call("status");
-      expect(status.result.isError).toBeUndefined();
-      expect(status.result.content[0].text).toContain("available");
-    });
-    const claim = (token: string) => fetch(base + "/api/internal/phone/claim", {
-      method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}",
-    });
-    expect((await claim(holderSpec.env.OMB_PHONE_TOKEN)).status).toBe(200);
-    expect((await claim(otherSpec.env.OMB_PHONE_TOKEN)).status).toBe(409);
-
-    await withPhoneProxy(otherSpec, async (call) => {
-      const blocked = await call("status");
-      expect(blocked.result).toMatchObject({ isError: true });
-      expect(blocked.result.content[0].text).toBe("Another thread is using the phone. This call was not performed. Pause phone work until that thread finishes, then read the screen again before acting.");
-      await busy(other.id);
-      await api("POST", `/api/bots/${holder.id}/interrupt`, {});
-      await idle(holder.id);
-      const retried = await call("status");
-      expect(retried.result.isError).toBeUndefined();
-      expect(retried.result.content[0].text).toContain("available");
-    });
-  });
-});
+it("active stale phone capabilities are refused before claiming or waiting, without impersonation or kind bypass", async () => {
+  rmSync(finishFile, { force: true });
+  const first = await makeBot("Synthetic first stale caller");
+  const second = await makeBot("Synthetic second stale caller");
+  await launch(`/api/bots/${first.id}/messages`, "read my phone");
+  await busy(first.id);
+  await launch(`/api/bots/${second.id}/messages`, "read my phone");
+  await busy(second.id);
+  const firstToken = await mint(first.id, first.threadId);
+  const secondToken = await mint(second.id, second.threadId);
+  await disabled(firstToken);
+  await disabled(secondToken);
+  await disabled(firstToken);
+  for (const id of [first.id, second.id]) {
+    const bot = (await api("GET", "/api/bots?messages=50")).bots.find((b: any) => b.id === id);
+    expect(bot.busy).toBe(true);
+    expect(JSON.stringify(bot.messages)).not.toMatch(/waiting for.*phone|another thread is using the phone/i);
+  }
+  expect((await claim(firstToken, `?self=${second.id}`)).status).toBe(403);
+  expect((await claim(await mint(first.id, first.threadId, "agents"))).status).toBe(403);
+  expect((await claim()).status).toBe(401);
+  expect((await claim("invalid-stale-token")).status).toBe(401);
+  writeFileSync(finishFile, "finish");
+  await idle(first.id);
+  await idle(second.id);
+  expect((await claim(firstToken)).status).toBe(401);
+  expect((await claim(secondToken)).status).toBe(401);
+}, 60_000);

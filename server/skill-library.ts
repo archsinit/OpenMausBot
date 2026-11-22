@@ -75,13 +75,18 @@ function loadSkillDirectory(directory: string): BundledSkill | null {
   return { manifest, instructions, directory };
 }
 
+function retiredPhoneSkill(manifest: SkillManifest): boolean {
+  return manifest.id === "phone-harness" || manifest.requiredCapabilities.some((capability) => capability === "phoneMcp" || capability === "deviceMcp");
+}
+
 export function loadBundledSkills(root = process.env.OMB_SKILLS_DIR || join(process.cwd(), "skills")): BundledSkill[] {
   if (!existsSync(root)) return [];
   const skills: BundledSkill[] = [];
   for (const name of readdirSync(root).sort()) {
+    if (name === "phone-harness") continue;
     const directory = join(root, name);
     const skill = loadSkillDirectory(directory);
-    if (skill) skills.push(skill);
+    if (skill && !retiredPhoneSkill(skill.manifest)) skills.push(skill);
   }
   return skills;
 }
@@ -121,7 +126,7 @@ export function selectBundledSkills(
   const haystack = text.toLowerCase();
   const available = new Set(capabilities);
   return skills.filter(({ manifest }) =>
-    manifest.defaultEnabled &&
+    !retiredPhoneSkill(manifest) && manifest.defaultEnabled &&
     manifest.requiredCapabilities.every((capability) => available.has(capability)) &&
     manifest.triggerTerms.some((term) => haystack.includes(term.toLowerCase())),
   );
@@ -132,7 +137,7 @@ export function renderSkillInstructions(
   { includeRoot = false }: { includeRoot?: boolean } = {},
 ): string {
   if (!selected.length) return "";
-  return selected.map(({ manifest, instructions, directory }) =>
+  return selected.filter(({ manifest }) => !retiredPhoneSkill(manifest)).map(({ manifest, instructions, directory }) =>
     `\n\n<openmaus-skill id=${JSON.stringify(manifest.id)} version=${JSON.stringify(manifest.version)}${includeRoot ? ` root=${JSON.stringify(directory)}` : ""}>\n${instructions}\n</openmaus-skill>`,
   ).join("");
 }

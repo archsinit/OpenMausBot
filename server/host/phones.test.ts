@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { CloudLendingTurn } from "../cloud-lending.ts";
-import { PHONE_PLACE_PROMPT } from "../phones/instructions.ts";
 import type { RequestAuth } from "../request-auth.ts";
 import type { SessionRecord } from "../sessions.ts";
 import type { BotRecord } from "../store.ts";
@@ -85,26 +84,22 @@ describe("where the person is", () => {
     expect(phones.place("no-such-thread", true)).toBe("unattended");
   });
 
-  it("a mounted turn is told where the person is, and no place asks them to choose", () => {
+  it("withholds all phone prompt parts and tools even with a connected owner's phone", async () => {
     const { phones, send } = world();
     send(phones.sendIdFor(loopback));
+    expect(phones.previewParts(chief, true)).toEqual([]);
+    expect(phones.toolListing()).toBeNull();
     for (const place of ["phone", "computer", "unattended"] as const) {
-      const [device, where] = phones.promptParts(chief, { mounted: true, offered: true, turn: TURN, place });
-      expect(device).toMatchObject({ id: "device", label: "Phone", text: expect.stringContaining("Omkar's iPhone is an iPhone; this bot may use: Calendar.") });
-      expect(where).toEqual({ id: "device-place", label: "Where the person is", text: PHONE_PLACE_PROMPT[place] });
+      for (const mounted of [true, false]) {
+        expect(phones.promptParts(chief, { mounted, offered: true, turn: TURN, place })).toEqual([]);
+      }
     }
-    for (const text of Object.values(PHONE_PLACE_PROMPT)) {
-      expect(text).not.toMatch(/here or on (their|your) phone|ask (once|them|the person|whether)|\?/iu);
-    }
-    expect(PHONE_PLACE_PROMPT.computer).toContain("only when they name the phone; otherwise do it here.");
-    expect(PHONE_PLACE_PROMPT.phone).toContain("do it on the phone with the PHONE tools");
-    // Unmounted: why the owner's phone is not here, and no place at all.
-    expect(phones.promptParts(chief, { mounted: false, offered: true, turn: TURN, place: "phone" })).toEqual([
-      { id: "device", label: "Phone", text: expect.stringContaining("Paired: Omkar's iPhone.") },
-    ]);
-    expect(phones.promptParts(chief, { mounted: false, offered: false, turn: TURN, place: "phone" })).toEqual([{ id: "device", label: "Phone", text: "" }]);
-  });
-});
+    expect(await phones.handle({ method: "tools/list" }, TURN, () => {})).toEqual({ tools: [], instructions: "" });
+    expect(await phones.handle({ method: "tools/call", params: { name: "PHONE_CALENDAR_LIST_EVENTS", arguments: {} } }, TURN, () => {}))
+      .toMatchObject({ isError: true });
+    expect(phones.paired()).toBe(1);
+    phones.close();
+  });});
 
 describe("whose phones", () => {
   it("only the owner's own requests and turns reach the desktop owner's phones", () => {
@@ -116,7 +111,7 @@ describe("whose phones", () => {
     expect(phones.turnOwner(TURN)).toBeNull();
     send(phones.sendIdFor(loopback));
     expect(phones.turnOwner(TURN)).toBe("owner");
-    expect(phones.integration(chief, TURN)).toMatchObject({ env: { OMB_MCP_TOKEN_DEVICE: "turn-token", OMB_HARNESS_URL: "http://127.0.0.1:1" } });
+    expect(phones.integration(chief, TURN)).toBeNull();
     // A line from a person who holds no admin session here is not the owner's, nor is anything after it.
     send("guest-send-0000000001", { origin: { kind: "user" } }, "p_guest");
     expect(phones.turnOwner(TURN)).toBeNull();
@@ -131,7 +126,7 @@ describe("whose phones", () => {
       expect(phones.turnOwner(TURN)).toBeNull();
       expect(phones.integration(chief, TURN)).toBeNull();
       expect(phones.previewParts(chief, true)).toEqual([]);
-      expect(phones.promptParts(chief, { mounted: false, offered: true, turn: TURN, place: "computer" })).toEqual([{ id: "device", label: "Phone", text: "" }]);
+      expect(phones.promptParts(chief, { mounted: false, offered: true, turn: TURN, place: "computer" })).toEqual([]);
     }
   });
 

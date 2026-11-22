@@ -2,6 +2,8 @@
 
 Status: merged and pushed as implementation `e9c9ed1d63b973c60d889937161157c77472d641` on `integration/upstream-0.1.173`. Build/package and focused verification passed; broad backend qualification is partial with an unresolved harness/lifecycle stall. **Integration branch only; not deployed or merged to main.** Production remains the verified 0.1.169 fork. Main and older trial branches must not be merged/deleted without acceptance.
 
+Subsequent user request: [phone automation removal](phone-automation-removal.md) changes the current branch after this integration snapshot. The full-feature artifact and captures below predate that removal and must not be used as the phone-free candidate. Production is still unchanged.
+
 ## Published release and branch
 
 - Published stable: [v0.1.173](https://github.com/milind-soni/OpenMausBot/releases/tag/v0.1.173), `799ebcd900309a9836162fdb766899cb68604abb`, published `2026-11-19T23:52:37Z`, not draft/prerelease.
@@ -13,7 +15,7 @@ Status: merged and pushed as implementation `e9c9ed1d63b973c60d889937161157c7747
 
 Includes the cumulative 170/171/173 changes: check_back reminders, 12,000-character handoff briefs and unambiguous teammate ID prefixes, warmer engine lifecycle and shutdown/steering changes, earlier Claude/Codex compaction, lighter/faster thread rendering, Inbox improvements, provider/reasoning/accounting additions, Data import fixes, Cloud recovery and routine wake retries, self-hosting/Doctor improvements and other released fixes. These are upstream features, not invented fork customizations.
 
-The fork still retains its original feature surface, including Data/DuckDB, browser/desktop/phone tools and supported helpers, subject to normal runtime availability/settings/permissions. The retired-feature branch is not used.
+At the integration snapshot recorded here, the fork retained Data/DuckDB, browser/desktop/phone tools and supported helpers, subject to normal runtime availability/settings/permissions. The later explicit phone-only removal is recorded separately; it does not import the old retired-feature branch's unrelated removals.
 
 ## Fork integration and instruction review
 

@@ -1,3 +1,4 @@
+import { PHONE_AUTOMATION_DISABLED, phoneAutomationEnabled } from "../phone-automation.ts";
 import type { ServerTextParams } from "../../shared/server-text.ts";
 import { phoneWriteSummary } from "./summary.ts";
 // The JSON-RPC entry the harness proxy reaches for the device kind: tools/list (filtered to what this bot may run on the
@@ -32,6 +33,10 @@ export async function phoneRpc(
   request: { method?: unknown; params?: unknown } | null | undefined,
   deps: PhoneRpcDeps,
 ): Promise<PhoneToolsList | PhoneToolResult> {
+  if (!phoneAutomationEnabled()) {
+    if (request?.method === "tools/list") return { tools: [], instructions: "" };
+    return phoneErrorResult(PHONE_AUTOMATION_DISABLED, { code: "refused" });
+  }
   if (request?.method === "tools/list") {
     deps.assertActive();
     return { tools: PHONE_TOOLS.filter((tool) => deps.authorize(tool.name).ok), instructions: PHONE_INSTRUCTIONS };
