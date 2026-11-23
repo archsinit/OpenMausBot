@@ -108,7 +108,7 @@ const STOCK = [
 
 const SHORT: Record<string, string> = {
   read: "Read text/images; text capped at 2000 lines/50KB. Continue with offset (1-indexed line)/limit (lines).",
-  bash: "Run bash in cwd; stdout/stderr capped at last 2000 lines/50KB; full truncated output saved. Timeout in seconds; no default.",
+  bash: "Run bash in cwd; stdout/stderr capped at last 2000 lines/50KB; full truncated output saved. Timeout in seconds; default 120, maximum 900.",
   edit: "Exact replacements in one file. Each oldText must uniquely match the original; edits must not overlap. Merge nearby edits; keep matches short.",
   write: "Write/overwrite a file; creates parent directories.",
 };

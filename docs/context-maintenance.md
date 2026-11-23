@@ -11,7 +11,7 @@ All other context changes concern instruction text and declarations, not feature
 | Area | Isolated implementation | Integration |
 | --- | --- | --- |
 | Brief shared core and guide selection | `server/concise-context-core.ts`, `server/indexed-context.ts`, `server/indexed-docs-skill.ts`, `server/prompt-guides/` | One indexed-only pass in `buildSystemPrompt`; original default exports stay intact; exact known app-help routing table offloads only while its mounted source remains readable and matching |
-| Compatibility recognition | `server/prompt-baselines.ts`, `server/prompt-stock-0166.ts`, exact reviewed aliases in `server/indexed-context.ts` | Frozen original/reviewed text plus exact 167 Full access and 173 shell/trigger/app-help variants, separate from brief model-facing guides |
+| Compatibility recognition | `server/prompt-baselines.ts`, `server/prompt-stock-0166.ts`, exact reviewed aliases in `server/indexed-context.ts`/`server/prompt-stock-0177.ts` | Frozen original/reviewed text plus exact167Full access,173shell/trigger/app-help and177sign-in/Chrome-hold variants, separate from brief model-facing guides |
 | Memory/file guidance | `server/workspace-context.ts` | Guided options in file/memory prompts; preserve upstream memory rules/volatile notes split across preview, direct and room assembly |
 | Screen selection and own-computer routing | `server/surface-context.ts` | One guided-only pass; unknown notes, selected targets and actual bot IDs remain |
 | Collaboration procedures | Brief coordination guides and exact-paragraph compaction | Optional guided mode; original identity/authority facts and complete rosters remain |
@@ -46,9 +46,15 @@ Keep the [fork-only change inventory](fork-changes.md) and [fresh-request overhe
 2. Run prompt/default-output fingerprints, brief-guide semantic/length contracts, unknown-prose passthrough, memory/fact preservation, reader fallback, scope, discovery completeness and approval tests. A larger fallback prompt is safer than silently dropping new upstream policy.
 3. Review new upstream instructions before updating compatibility baselines, brief guides or fingerprints. Retain mandatory safety inline; offload procedures, not new permission rules or actual user data.
 4. Build the server and run the isolated packaged smoke. Check both root and nested MCP entry points can load the complete resource tree without repository dependencies.
-5. Qualify the installed Pi version offline: first declarations, original-schema activation/callback, ambiguous/exact discovery, custom/host approvals, and scope denial. Runtime SDK qualification currently covers Pi 1.5.2; mocks alone do not qualify a future SDK.
+5. Qualify the installed Pi version offline: first declarations, original-schema activation/callback, ambiguous/exact discovery, custom/host approvals, and scope denial. Runtime SDK qualification currently covers Pi1.5.2;177 additionally checks original changed schemas, native shell bounds and operator resources. Persistent native sessions remain unqualified. Mocks alone do not qualify a future SDK.
 6. Capture the complete provider-built JSON in matched disposable fixtures using synthetic credentials and blocked provider transport. Place the exiting observer **last**, after payload-transform hooks. Count native instructions, nested tool declarations, app prefix and framing, not just the app preview. Keep raw payloads and user data outside Git.
 7. Commit before deployment; back up package/workspace, verify idle state, health, history/model preservation and installed guide readability, then repeat the capture at the installed path.
+
+## 177 instruction/runtime boundaries
+
+Keep Chrome's reviewed held-browser read-only allowlist inline. request_sign_in requires instruction/kind for the smallest blocked step, returns immediately, and resumes with done/skipped/expired; Done is unverified, so re-read. The short core grows1092→1229characters to retain this behavior without losing safety, with pending configuration approvals kept distinct.
+
+Preserve explicit operator Pi SYSTEM/context/skills/extensions/settings at their original roots. New177 provider-folder isolation applies only to plain auth/model/connection profiles; unknown/operator configuration uses the original root, with Team/audience scopes checked first. Do not silently copy/relocate authored resources or drop unknown preferences. No-terminal hints describe native/app limitations, not a ban on custom/independent authorized tools; do not infer every shell is absent merely because the native one is missing.
 
 ## Release-specific repairs
 

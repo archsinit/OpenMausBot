@@ -132,7 +132,7 @@ it("shortens stock prose without changing any schema structure or underlying met
   expect(withoutDescriptions(compact)).toEqual(withoutDescriptions(original));
   expect(payload).toEqual(original);
   expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(payload).length - 1000);
-  expect(JSON.stringify(compact)).toContain("Timeout in seconds; no default");
+  expect(JSON.stringify(compact)).toContain("Timeout in seconds; default 120, maximum 900");
   expect(JSON.stringify(compact)).toContain("offset (1-indexed line)");
   const declarations = (compact as typeof payload).tools;
   for (const tool of declarations) expect(JSON.stringify(tool.function.parameters)).not.toContain('"description"');

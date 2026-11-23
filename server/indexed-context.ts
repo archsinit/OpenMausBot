@@ -1,5 +1,6 @@
 import { readPromptBaseline } from "./prompt-baselines.ts";
 import { REVIEWED_STOCK_0166 as stock } from "./prompt-stock-0166.ts";
+import { REVIEWED_CHROME_HOLD_0177, REVIEWED_SIGN_IN_0177 } from "./prompt-stock-0177.ts";
 import type { PromptPart } from "./system-prompt.ts";
 import { indexedDocsSkill } from "./indexed-docs-skill.ts";
 
@@ -24,10 +25,12 @@ const computerManuals = Object.entries(COMPUTER_FACTS).map(([kind, facts]) => ({
   ).replace("are reached only on This computer.", "are reached through This computer or another authorized connection to that same computer."),
   facts: facts + (kind.startsWith("vm-") ? VM_FACTS : "") + (kind.startsWith("vm-") || kind === "vps" ? SANDBOX_FACTS : ""),
 }));
-const browserManuals = ["browser.md", "browser-chrome.md"].map(file => ({
-  text: readPromptBaseline(file),
-  facts: ` You have ${file === "browser-chrome.md" ? "a real Chrome browser" : "a web browser"} through agent_browser tools; read ${file} before using them. Preserve the selected profile/account and current routing.`,
-}));
+const browserManuals = ["browser.md", "browser-chrome.md"].flatMap(file => {
+  const text = readPromptBaseline(file);
+  const facts = ` You have ${file === "browser-chrome.md" ? "a real Chrome browser" : "a web browser"} through agent_browser tools; read ${file} before using them. Preserve the selected profile/account and current routing.`;
+  const hold = file === "browser-chrome.md" ? REVIEWED_CHROME_HOLD_0177 : "";
+  return [{ text, facts }, { text: text.replace(readPromptBaseline("sign-in.md"), hold + REVIEWED_SIGN_IN_0177), facts: facts + hold }];
+});
 const EMPTY_MAILBOX = " No mailbox is connected. For mail on a normal host (not Gmail), call request_credential with credential_id email and the address if you know it: one card asks the person for it, then end the turn. Never ask for the password in chat or write your own mail client.";
 const MEETINGS_UNAVAILABLE = " You can't join meetings to take notes here, so you have no meeting tools. When the person asks you to join a meeting or sends a meeting link, tell them in one line: Meeting notes run on a cloud computer, and none is set up here. Add a Boat key in Settings → Desktops & browser, or use MausBot Cloud.";
 const MEETINGS_UNAVAILABLE_0166 = " You have no meeting tools here, so you can't join meetings to take notes. When the person asks you to join one or sends a meeting link, tell them in one line: Meeting notes run on a cloud computer, and none is set up here. Add a Boat key in Settings → Desktops & browser, or use MausBot Cloud.";
@@ -60,7 +63,9 @@ export function indexedContextParts(parts: readonly PromptPart[]): PromptPart[] 
       if (known) return { ...part, text: part.text.slice(known.length) };
     }
     if (part.id === "computer") {
-      const manual = computerManuals.find(candidate => candidate.text === part.text || candidate.currentText === part.text);
+      const manual = computerManuals.find(candidate => [candidate.text, candidate.currentText,
+        candidate.text.replace(readPromptBaseline("sign-in.md"), REVIEWED_SIGN_IN_0177),
+        candidate.currentText.replace(readPromptBaseline("sign-in.md"), REVIEWED_SIGN_IN_0177)].includes(part.text));
       if (manual) {
         return { ...part, text: manual.facts };
       }

@@ -11,7 +11,12 @@ import type { BundledSkill } from "./skill-library.ts";
 
 describe("built-in phone automation retirement", () => {
   it("cannot be enabled by retained settings or engine/skill capabilities", () => {
-    expect(phoneAutomationEnabled()).toBe(false);
+    vi.stubEnv("OMB_PHONE_AUTOMATION", "1");
+    vi.stubEnv("OMB_ADB_PATH", "/must-not-run-adb");
+    vi.stubEnv("PH_ANDROID_SERIAL", "fake-connected-phone");
+    try {
+      expect(phoneAutomationEnabled()).toBe(false);
+    } finally { vi.unstubAllEnvs(); }
     expect(usbPhoneTakeoverEnabled({ features: { usbPhoneTakeover: true } })).toBe(false);
     expect(usbPhoneOffered({ adapter: { capabilities: { phoneMcp: true } } }, [
       { manifest: { defaultEnabled: true, requiredCapabilities: ["phoneMcp"] } } as BundledSkill,

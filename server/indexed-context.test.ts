@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { indexedContextParts, indexedReplyHabits } from "./indexed-context.ts";
 import { REPLY_HABITS_PROMPT } from "./reply-habits.ts";
 import { REVIEWED_STOCK_0166 as stock } from "./prompt-stock-0166.ts";
+import { REVIEWED_CHROME_HOLD_0177, REVIEWED_SIGN_IN_0177 } from "./prompt-stock-0177.ts";
 import { JUST_DO_IT_PROMPT } from "./system-prompt.ts";
 import { PROVENANCE_PROMPT } from "./provenance-label.ts";
 import { SESSION_SEARCH_SYSTEM_PROMPT } from "./workspace.ts";
@@ -77,17 +78,28 @@ describe("indexed context transformations", () => {
           const unknown = part("computer", manual + " New upstream policy.");
           expect(indexedContextParts([unknown])[0]).toEqual(unknown);
         }
-      } else expect(readPromptGuide(`computer-${kind}.md`)).toBe(computerPrompt(kind));
+      } else expect(readPromptGuide(`computer-${kind}.md`).replace(readPromptGuide("sign-in.md"), REVIEWED_SIGN_IN_0177)).toBe(computerPrompt(kind));
     }
-    expect(readPromptGuide("browser.md")).toBe(BUILT_IN_BROWSER_SYSTEM_PROMPT);
-    expect(readPromptGuide("browser-chrome.md")).toBe(CHROME_BROWSER_SYSTEM_PROMPT);
+    expect(readPromptGuide("browser.md").replace(readPromptGuide("sign-in.md"), REVIEWED_SIGN_IN_0177)).toBe(BUILT_IN_BROWSER_SYSTEM_PROMPT);
+    expect(readPromptGuide("browser-chrome.md").replace(readPromptGuide("sign-in.md"), REVIEWED_CHROME_HOLD_0177 + REVIEWED_SIGN_IN_0177)).toBe(CHROME_BROWSER_SYSTEM_PROMPT);
     expect(stock.BUILT_IN_DATA_SYSTEM_PROMPT).toBe(BUILT_IN_DATA_SYSTEM_PROMPT);
-    expect(readPromptGuide("sign-in.md")).toBe(SIGN_IN_PROMPT);
+    expect(REVIEWED_SIGN_IN_0177).toBe(SIGN_IN_PROMPT);
     expect(readPromptGuide("app-connections.md")).toBe(COMPOSIO_PROMPT);
     const parts = [part("computer", computerPrompt("local")), part("data", BUILT_IN_DATA_SYSTEM_PROMPT)];
     const plain = buildSystemPrompt("", "", parts);
     expect(plain.text).toContain(parts[0]!.text + parts[1]!.text);
     expect(plain).toEqual(buildSystemPrompt("", "", parts, undefined, { guidesPath: undefined }));
+  });
+
+  it("keeps the reviewed Chrome hold restrictions inline and rejects changed hold policy", () => {
+    const compact = indexedContextParts([part("browser", CHROME_BROWSER_SYSTEM_PROMPT)])[0]!.text;
+    expect(compact).toContain(REVIEWED_CHROME_HOLD_0177);
+    expect(compact).not.toContain("agent_browser_upload puts");
+    for (const text of [CHROME_BROWSER_SYSTEM_PROMPT.replace("Everything else waits", "Everything else runs"), CHROME_BROWSER_SYSTEM_PROMPT.replace("no ref, selector or fullPage", "fullPage allowed")]) {
+      expect(indexedContextParts([part("browser", text)])[0]).toEqual(part("browser", text));
+    }
+    const guide = readBriefGuide("sign-in.md");
+    for (const phrase of ["request_sign_in(instruction, kind)", "done/skipped/expired", "Done is unverified", "stop or do other work", "30min"]) expect(guide).toContain(phrase);
   });
 
   it("keeps unknown, authored and changed upstream text byte-identical", () => {
@@ -135,7 +147,7 @@ describe("indexed context transformations", () => {
 
   it("keeps target/root/foreground authority and deduplicates sign-in privacy", () => {
     const text = joined([part("computer", computerPrompt("local")), part("browser", BUILT_IN_BROWSER_SYSTEM_PROMPT)]);
-    for (const phrase of ["user's computer", "background refusal", "never bypass", "If background input changes focus", "designated accounts only", "only to their intended site", "never elsewhere", "request_sign_in and end", "without reconfirmation"]) expect(text).toContain(phrase);
+    for (const phrase of ["user's computer", "background refusal", "never bypass", "If background input changes focus", "designated accounts only", "only to their intended site", "never elsewhere", "request_sign_in with instruction/kind", "Done is unverified", "without reconfirmation"]) expect(text).toContain(phrase);
     expect(text.split("Never search unrelated secret stores")).toHaveLength(2);
     expect(text.length).toBeLessThan(3000);
     for (const kind of ["vm-private", "vm-shared"] as const) {
@@ -148,6 +160,6 @@ describe("indexed context transformations", () => {
   it("keeps one complete applied-result authority policy across skills and profile", () => {
     const text = buildSystemPrompt("", "", [part("learn", LEARN_PROMPT), part("profile", PROFILE_PROMPT)], undefined, { guidesPath: "/guides" }).text;
     expect(text.split(CONCISE_CONTEXT_CORE)).toHaveLength(2);
-    for (const phrase of ["without reconfirmation", "Pending results: stop for the owner", "Claim success only from actual evidence", "Full access never expands permissions"]) expect(text).toContain(phrase);
+    for (const phrase of ["without reconfirmation", "Pending changes: stop for the owner", "Claim success only from actual evidence", "Full access never expands permissions"]) expect(text).toContain(phrase);
   });
 });

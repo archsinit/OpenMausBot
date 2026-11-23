@@ -6,15 +6,15 @@ This is the fork-only inventory, not a list of upstream features or releases.
 
 | Item | Recorded state |
 | --- | --- |
-| Integrated upstream base on the new trial branch | Published `v0.1.173` (`799ebcd900309a9836162fdb766899cb68604abb`); not yet deployed |
+| Integrated upstream base on the new trial branch | Published `v0.1.177` (`f02fb41cd399932ac4b070b76edc1eff50cdaa04`); not deployed |
 | Last verified production implementation | `5f610ddf49bbfb6dff39c4ed845a46c49c28ee60`, deployed 2026-11-18 |
-| Active integration branch | `integration/upstream-0.1.173`, based on the complete 169 fork including its documentation; older trial branches retained |
+| Active integration branch | `integration/upstream-0.1.177`, from complete phone-free173 fork `380cb60bd`; older trial branches retained |
 | Fork main | `e60945380a66b3354c8d498aeb8005fce52788c0`; production-trial acceptance/merge pending |
-| Production versus candidate | Production remains 0.1.169; 0.1.173 plus phone-only removal (`1e755f543`, including `576184b0c`) is prepared on its separate branch, not installed; broad 173 backend qualification remains partial |
-| Ordinary fresh-request overhead | Production 169: **7,375 Unicode characters / five tools**. Phone-free 173 local candidate: **7,345 / five tools**, versus matched local before 7,352. Different cwd from historical remote candidate 7,339; no installed-173 measurement exists |
-| Split guide corpus | Candidate 173: **33 resources / 21,957 characters**, each below 1,400; production 169 corpus is 21,896. Neither corpus is loaded in full initially |
+| Production versus candidate | Production remains 0.1.169; 177 integration retains phone-only removal and all prior changes; not installed and not fully backend/production-qualified |
+| Ordinary fresh-request overhead | Production 169: **7,375 Unicode characters / five tools**. Refreshed phone-free173 local baseline **7,345 / five tools**; 177 complete captures recorded in its trial/ledger after packaging, not installed measurements |
+| Split guide corpus | Candidate177: **33 resources / 22,107 characters**, each below1,400 (max1,380); production169 corpus21,896. Not all guides load initially |
 
-The inventory describes the 173 integration plus the user's subsequent explicit phone-only automation removal (P3), which is not deployed. The 169 versions of the context/tool/policy changes and S1–S7 are already deployed. Reviewed 173 check-back guidance, expanded docs routing, S8–S9 and P3 phone removal remain candidate-only until deployment. The phone-free archive is pinned in the removal record; older full-feature 173 artifacts are historical. Documentation/test commits do not change the installed package.
+The inventory describes177 plus all earlier fork changes. The169 C/T/P1–P2/S1–S7 changes are deployed; newer integration changes and P3 phone removal remain candidate-only. See the [177 trial](upstream-0.1.177-trial.md) for exact release, artifacts, qualification and limits. Documentation/test commits do not deploy themselves.
 
 ## 1. Prompt and context optimizations
 
@@ -39,6 +39,7 @@ User-authored soul, rules, profile, factual memory and active runtime facts are 
 | T2 | Bounded, complete discovery | Activate at most three matches per search; preserve exact-name/suffix priority, collision handling, case-sensitive names and inactive-first progression for repeated broad queries | `server/drivers/pi-tool-discovery.ts` |
 | T3 | Compact stock native declaration prose | Shorten only recognized stock descriptions/property prose in final provider JSON; preserve schema constraints, custom/unknown prose, callbacks and approvals | `server/drivers/pi-native-prose.ts` |
 | T4 | Verified compact native base | Load an absolute app-owned pi-base.md; preserve operator SYSTEM precedence and project context/skills/extensions. Missing/changed asset falls back to stock Pi | `server/drivers/pi-system-prompt.ts`, `server/drivers/pi.ts`, `server/prompt-guides/pi-base.md` |
+| T5 | Operator-aware Pi folder isolation | Retain177 isolation for plain provider profiles, but explicit operator resources/unknown settings retain their original root/relative paths. Scoped Team homes never inspect foreign personal homes | `server/drivers/pi-agent-dir.ts`, actual SDK operator regression |
 
 Older unsupported Pi APIs retain eager behavior; unsupported scope enforcement fails closed. Other engines do not acquire Pi's lazy-declaration behavior merely by using the split guides.
 
@@ -49,8 +50,9 @@ Older unsupported Pi APIs retain eager behavior; unsupported scope enforcement f
 | P1 | Allow appropriate authorized methods | Permit Playwright, SSH, native/provider tools and shell-launched browsers; do not impose a blanket built-in-tool-only method rule. Keep intended target/account, real permission refusals and foreground-control consent | `server/system-prompt.ts`, `server/indexed-context.ts`, `server/prompt-guides/computer-*.md`, `server/prompt-guides/surface.md` |
 | P2 | Use actual connectivity facts | Do not categorically declare Cloud-to-Tailscale/private-IP/SSH connections impossible. Check actual connectivity/authentication; app screen selection governs mounted app tools, not every independent authorized connection | `server/system-prompt.ts`, `server/surface-context.ts`, `server/surface.ts` |
 | P3 | Remove built-in phone automation, explicitly requested by user | No USB/ADB or paired-device PHONE_* mounts/tools, automatic phone-control/place/link prompts or bundled phone-harness skill. Stale settings/calls cannot activate it. Keep mobile chat/pairing/push/secure approvals and phone data; leave desktop/browser, Data and independently authorized custom connections intact | `server/phone-automation.ts`, `server/index.ts`, phone/device proxies/hosts/routes, `server/skill-library.ts`; [removal record](phone-automation-removal.md) |
+| P4 | Truthful terminal-availability hints | Scope177 warnings to native/app terminals; mounted custom MCP tools and effective custom configuration prevent false inability claims. Preserve target/permission boundaries and genuine no-terminal reporting | `server/host/no-terminal.ts`, `server/index.ts`, approved synthetic custom-tool regression |
 
-P1–P2 are model-guidance changes, not backend permission grants. P3 is a deliberate phone-only feature retirement and runtime refusal, not a context-size optimization. They do not promise installed automation software or working network access, authorize a different target/account, permit searching unrelated keys or allow bypassing a refusal.
+P1–P2 and P4 are model-guidance changes, not backend permission grants. P4 scopes new177 no-terminal hints to actual native/app limitations; mounted custom tools and bot-effective custom configuration prevent false inability claims, without new grants (`server/host/no-terminal.ts`, `server/index.ts`). P3 is a deliberate phone-only feature retirement and runtime refusal, not a context-size optimization. They do not promise installed automation software or working network access, authorize a different target/account, permit searching unrelated keys or allow bypassing a refusal.
 
 ## 4. Scoped runtime correctness/security repairs
 
@@ -66,7 +68,7 @@ These repair reviewed upstream defects; they are not mechanisms for shrinking pr
 | S6 | Include normalized MCP selection in full team-setup revisions, distinguishing unrestricted from no servers; invalidate stale Undo/deletion cards | 169 integration | `server/team-setup-requests.ts`, `server/team-setup-requests.test.ts` |
 | S7 | Recheck surviving revision targets after awaited deletion and before synchronous Undo restoration, protecting newer MCP/Chief choices | 169 follow-up | `server/team-setup-requests.ts`, `server/team-setup-requests.test.ts` |
 | S8 | Recheck pending check-back membership/liveness across awaited starts; Stop invalidates the old dispatch tick even across restart | 173 integration, candidate only | `server/host/check-backs.ts`, `server/host/check-backs.test.ts` |
-| S9 | Register warm Codex sessions before synchronous capacity eviction, clear discarded timers and report admission truthfully | 173 integration, candidate only | `server/drivers/codex-warm.ts`, `server/drivers/codex-warm.test.ts` |
+| S9 | Register warm Codex sessions before synchronous capacity eviction, clear discarded timers and report admission truthfully;177 shared place covers admission/lease return alongside upstream new-engine exemption | 173/177 integration, candidate only | `server/drivers/codex-warm.ts`, `server/drivers/codex-warm.test.ts` |
 
 Limits: upload coordination is per instance/process, not a filesystem lock against arbitrary external writers. Non-Linux image-reader fallback is unqualified. Mixed-plan Undo is not atomic: completed deletions remain completed if later drift prevents restoration, while newer survivor state is preserved and the card is not marked undone.
 
@@ -80,7 +82,7 @@ Limits: upload coordination is per instance/process, not a filesystem lock again
 | O4 | Record reproducible complete-request overhead and release/trial receipts, keeping raw payloads and backups private | [Overhead ledger](prompt-overhead-history.md), [maintenance contract](context-maintenance.md), 166/167/169 trial records |
 | O5 | Qualify actual Pi offline and deploy only after idle checks, backup and artifact pinning; verify health/history/models/guides afterward | Private audit/capture/deployment tools under `/home/piweb/workspace/projects/openmausbot-context-audit/`; not additional product features |
 
-Verification details and limitations live in [the 169 production record](upstream-0.1.169-trial.md) and [173 integration record](upstream-0.1.173-trial.md). It distinguishes clean scoped runs, focused follow-ups, skipped/unqualified platforms and earlier failed attempts; it does not claim one clean full-project suite.
+Verification details and limitations live in [the 169 production record](upstream-0.1.169-trial.md), [173 historical integration](upstream-0.1.173-trial.md) and [177 current integration](upstream-0.1.177-trial.md). It distinguishes clean scoped runs, focused follow-ups, skipped/unqualified platforms and earlier failed attempts; it does not claim one clean full-project suite.
 
 ## Explicitly unchanged or excluded
 
@@ -96,4 +98,4 @@ Verification details and limitations live in [the 169 production record](upstrea
 
 For every update, compare against the exact integrated upstream tag, not unreleased main. Add or revise a stable ID above for each intentional fork delta; distinguish context changes, policy changes, runtime repairs, tests and process. When upstream absorbs a repair, record that evidence/status instead of silently forgetting it. Check implementation paths and regression coverage, preserve the maintenance contract, update the overhead ledger from actual isolated captures, and state deployment/main-merge status separately.
 
-Reproduce the new source-level inventory with `git diff --name-status v0.1.173 integration/upstream-0.1.173`. The deployed 169 comparison remains `git diff --name-status v0.1.169 integration/upstream-0.1.169`. For future releases, change the baseline only after integration/review. Integration and documentation commits do not deploy themselves; the installed package remains implementation `5f610ddf4` until a separate authorized deployment.
+Reproduce the current source-level inventory with `git diff --name-status v0.1.177 integration/upstream-0.1.177`; the173 snapshot remains in its retained branch. The deployed 169 comparison remains `git diff --name-status v0.1.169 integration/upstream-0.1.169`. For future releases, change the baseline only after integration/review. Integration and documentation commits do not deploy themselves; the installed package remains implementation `5f610ddf4` until a separate authorized deployment.
