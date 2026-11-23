@@ -1,10 +1,10 @@
 # Fresh-request overhead history
 
-Production remains 169. The latest prepared177candidate retains explicit phone automation removal; see its [new matched integration measurements](#177-integration-retaining-phone-removal). The earlier [phone-only retirement](#explicit-phone-only-retirement-after-173-integration) remains a historical baseline. Earlier full-feature sections describe production or historical snapshots, not the phone-free candidate.
+Production is the explicitly deployed177trial, with phone automation removed. See [installed Pi1.6 measurements](#177-production-deployment-on-pi160) and the earlier [local source-integration controls](#177-integration-retaining-phone-removal). The earlier [phone-only retirement](#explicit-phone-only-retirement-after-173-integration) remains a historical baseline. Earlier full-feature sections describe169 or historical snapshots, not the current phone-free177trial.
 
 ## Definition and comparison rules
 
-“Fresh overhead” is the Unicode character count of the complete provider-built JSON, minus the actual human message. It includes native instructions, nested initial tool declarations, application instructions/runtime prefix, and JSON framing/escaping. It is not a token count, app-preview size, or the total context of a populated conversation. Facts, authored instructions, history, selected skills and tools discovered during work can increase real requests.
+“Fresh overhead” is the Unicode character count of the complete provider-built JSON, minus the actual human message. Native instructions may be in top-level instructions or SDK1.6 developer-message content; count the wire position, not an absent-field zero. It includes native instructions, nested initial tool declarations, application instructions/runtime prefix, and JSON framing/escaping. It is not a token count, app-preview size, or the total context of a populated conversation. Facts, authored instructions, history, selected skills and tools discovered during work can increase real requests.
 
 Measurements use disposable empty-history fixtures, synthetic credentials and blocked provider transport. Modern captures observe last, after all application payload transforms. Paired captures match after removing only prompt_cache_key. The earliest fixture used a 105-character human message; later captures use Hi. Their human text is excluded; the later Hi fixture confirmed the phase-2 overhead unchanged. Application versions/features and absolute guide paths still matter, so this is a historical ledger, not one controlled prose-only benchmark across all builds.
 
@@ -125,7 +125,7 @@ Archive SHA-256 `2700907356dc9dfd140ea808566caa8dee7aa3a9e2b743be0cbf0064197b997
 
 ## 177 integration retaining phone removal
 
-Published stable177 (`f02fb41cd399932ac4b070b76edc1eff50cdaa04`), implementation merge `23ae89bc4649355fea3180ce4e41495186cbed35`, starts from the complete phone-free173fork380cb60bd. [Trial/qualification record](upstream-0.1.177-trial.md). Not deployed or merged to main; broad backend/native qualification remains partial.
+Published stable177 (`f02fb41cd399932ac4b070b76edc1eff50cdaa04`), implementation merge `23ae89bc4649355fea3180ce4e41495186cbed35`, starts from the complete phone-free173fork380cb60bd. [Trial/qualification record](upstream-0.1.177-trial.md). Initially source-integration-only; subsequently deployed as explicitly authorized below. Main remains unmerged and broad backend/native qualification remains partial.
 
 Fresh matched local complete provider JSON captures reuse the same synthetic frozen bot/settings/history, Pi1.5.2/gpt-6.1-sol, observer-last hook, loopback-only network namespace and equal-length package roots. Every case repeated twice; pairs differ only in prompt_cache_key.
 
@@ -149,13 +149,38 @@ Synthetic paired-phone requests equal ordinary after each build; no control inst
 
 Archive `/tmp/omb177-verification/openmausbot-0.1.177.tgz`, SHA256 `9473d328c79f0cfdad72b24687f19131de40ed67f003b475767c8db5c7e3d38c`; candidate `/tmp/omb177-candidate`. Bundled Pi extension hash `7e259fcc740a4b4a5558a660e07f5deb3d887e254e0c890559bad5f7b71539af`, qualified with9actualSDKcases/104checks; inherited trigger representation mismatch remains separately recorded. Private `final-receipt.json`/`verify-final.py` under the verification directory; raw capture stems `up177-before-{ordinary,apphelp,phone}` and `up177-after-{ordinary,apphelp,phone}`, each1/2, under `/tmp/omb-no-phone-verification/capture-local/`. No live chats/providers used.
 
+## 177 production deployment on Pi1.6.0
+
+User explicitly authorized deployment after the recorded limits. Installed implementation `23ae89bc4649355fea3180ce4e41495186cbed35`, archive9473d328…, [deployment record](upstream-0.1.177-trial.md#authorized-production-deployment). Current workspace/package backup, idle/identity/native dependency checks and post-install history/models/grants/health checks passed. Production runtime was already Pi1.6.0, not the coding-host1.5.2: isolated nine-case104checks/45native schemas plus17CLI-resume checks passed before the swap. Broader qualification limits remain.
+
+Fresh matched BEFORE/AFTER installed-path fixtures on that same1.6 runtime:
+
+| Case | Refreshed installed169 | Installed177 | Matched change |
+| --- | ---: | ---: | ---: |
+| Ordinary Hi |7,475 |**7,619** |+144 |
+| Conditional app help |12,830 |**12,974** |+144 |
+
+Five initial tools in every request. Before/candidate/installed ordinary and help plus installed synthetic paired-phone each repeated twice, equal except only prompt_cache_key. Synthetic paired-phone installed request equals ordinary, with phone registration/write grant retained but no phone-control context. Full before→after payload differences are exactly **core+137**, **bash description+14** and **removed phone example−7**; no initial schema changes. Candidate→installed equal after only package-root normalization (29characters ordinary,87help).
+
+| Component |169ordinary |177ordinary |169app help |177app help |
+| --- | ---: | ---: | ---: | ---: |
+| Native wire text |364 |364 |364 |364 |
+| Declarations |2008 |2015 |2008 |2015 |
+| App prefix |4528 |4665 |9787 |9924 |
+| Framing/escaping |575 |575 |671 |671 |
+| **Total** |**7475** |**7619** |**12830** |**12974** |
+
+SDK1.6 moves native text into a developer-message content string; the capture script's legacy top-level instructions_characters reports0, but wire-aware analysis correctly finds364. Full payload totals were already correct. Historical installed1697,375/12,730 used1.5.2 and a7-character-longer native cwd; refreshed169 adds100 via native−7/framing+107, not application-code growth. Keep both observations; do not silently replace the historical rows or attribute SDK/fixture differences to177. Local1.5.2 candidate7,496/12,779 remains a separate track, not an installed result.
+
+Permanent remote backup `/home/ubuntu/.local/state/openmausbot-fork-backups/20261123T014925Z/` includes private `deployment-captures/` and `deployed-capture-receipt.json`. Working remote audit `/tmp/omb177-deploy-audit/`; local aggregates/copies `/tmp/omb177-verification/deployed-captures/` and `deployed-capture-receipt.json`. Analyzer `deploy177-capture-report.py` lives in the private audit directory. Authoritative stems `deploy177-before-{ordinary,apphelp}`, `deploy177-candidate-{ordinary,apphelp}`, `deploy177-installed-{ordinary,apphelp,phone}`, each1/2. All captures use frozen disposable data/synthetic credentials, observer last and loopback-only kernel isolation; no real conversation/provider actions used as tests. Main/trial cleanup still awaits acceptance.
+
 ## Bottom line
 
-- Earliest controlled fresh baseline → current: **101,412 → 7,375**, down **94,037 characters (92.73%)** across the recorded evolution.
-- Initial full-feature indexed fork → current: **94,983 → 7,375**, down **87,608 (92.24%)**.
-- First full-feature brief-guide build → current: **7,323 → 7,375**, net **+52 (0.71%)**, while retaining later features, explicit authorized automation and safeguards.
-- Current production: **0.1.169**, implementation `5f610ddf4`; deployed after idle/backup checks. Main is not merged pending trial acceptance.
-- Latest prepared integration: **0.1.177**, implementation `23ae89bc4`, separate trial branch and not deployed. Matched local ordinary7,496/app-help12,779, five tools; +151 explained above, with phone-control guidance still absent. Historical production/full-feature/phone-only rows remain separate snapshots.
+- Earliest controlled fresh baseline → historical installed169: **101,412 → 7,375**, down **94,037 characters (92.73%)** across the recorded evolution.
+- Initial full-feature indexed fork → historical installed169: **94,983 → 7,375**, down **87,608 (92.24%)**.
+- First full-feature brief-guide build → historical installed169: **7,323 → 7,375**, net **+52 (0.71%)**, while retaining later features, explicit authorized automation and safeguards.
+- Current production: **0.1.177**, implementation `23ae89bc4`; **7,619 ordinary /12,974 app help**, five tools, fresh matched Pi1.6 control+144. Backup/history/model/grant/health checks passed; main remains unmerged pending trial acceptance.
+- The177 source-integration local1.5.2 candidate7,496/12,779 and phone-free173 controls remain separate historical measurements. Installed177 retains phone retirement, Data and safeguards; SDK/frame/path shifts must not be presented as prose savings/regressions.
 
 ## Keep tracking future updates
 

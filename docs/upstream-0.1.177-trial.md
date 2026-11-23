@@ -1,6 +1,6 @@
 # Upstream 0.1.177 integration trial
 
-Implementation merge `23ae89bc4649355fea3180ce4e41495186cbed35` has parents `380cb60bd` and stable `f02fb41cd`. **Integration branch only; not deployed or merged to main.** Production remains the last verified0.1.169 implementation `5f610ddf4`. This request changes source only, not the running server, its VM hardware or private workspace.
+Implementation merge `23ae89bc4649355fea3180ce4e41495186cbed35` has parents `380cb60bd` and stable `f02fb41cd`. **Deployed as a production trial at the user's subsequent explicit request; acceptance/main merge pending.** Production is now177/23ae89bc4. The initial source-integration evidence below remains historical; the deployment section records current installed checks and remaining limits. No VM hardware change occurred during deployment.
 
 ## Release and ancestry
 
@@ -49,9 +49,9 @@ Only disposable fake engines/devices, synthetic loopback providers and network n
 | Electron Node coverage |2307passed,8platformskips; one additional native relaunch test excluded below |
 | All configured typechecks, whole lint, frontend/server builds, packaged smoke |Passed;14proxy paths resolve |
 | Locale/contrast gates |Passed;16locale catalogs; existing theme limitations remain |
-| Actual installed Pi1.5.2 |9cases,104assertions,45initial-schema comparisons passed |
+| Actual coding-host Pi1.5.2 during integration |9cases,104assertions,45initial-schema comparisons passed |
 
-Actual SDK checks exercise original177 request_sign_in/vm_exec/what_changed advertised schemas and callbacks, bounded discovery/no discovery actions, forbidden callback absence, real synthetic bash default120s/invalid90000ms rejection, and operator SYSTEM/APPEND/relative extension/skill preservation. Runtime extension SHA256 `7e259fcc740a4b4a5558a660e07f5deb3d887e254e0c890559bad5f7b71539af`. Historical trigger conversion still adds two empty properties maps; no universal byte-identical schema claim. Persistent native sessions and real app/provider/native installer behavior remain unqualified.
+Actual SDK checks exercise original177 request_sign_in/vm_exec/what_changed advertised schemas and callbacks, bounded discovery/no discovery actions, forbidden callback absence, real synthetic bash default120s/invalid90000ms rejection, and operator SYSTEM/APPEND/relative extension/skill preservation. Runtime extension SHA256 `7e259fcc740a4b4a5558a660e07f5deb3d887e254e0c890559bad5f7b71539af`. Historical trigger conversion still adds two empty properties maps; no universal byte-identical schema claim. Source integration did not qualify persistent native sessions. Deployment adds a Pi1.6.0 CLI-resume smoke below, not full app RPC/warm-session recovery or real provider/native installer qualification.
 
 **Not a clean full-project/backend qualification.** The much larger changed backend was only sampled; the previous173 backend stall/gap was not resolved by these runs. ACP catalog checkedAt initially returned0 instead of>0, then passed unchanged retry: cause unresolved, not counted as stable qualification. Electron native relaunch could not load libgtk-3.so.0 in this environment; it was explicitly excluded from the later Node run, not made green by changing product behavior. A /tmp mount-root sharing fixture was corrected to use a private child folder, preserving the root/home refusal guard. A forced happy-dom renderer attempt failed on incompatible SSR/Node fixtures; all176files subsequently passed in their intended default environment without product changes. Original red/in-progress receipts remain. Five upstream extra EOF blank lines were tidied for the staged whitespace gate; no behavior change.
 
@@ -73,4 +73,34 @@ All six cases repeated twice; each pair identical excluding only prompt_cache_ke
 
 Authoritative stems `up177-before-ordinary/apphelp/phone` and `up177-after-ordinary/apphelp/phone`, each -1/-2, under private `/tmp/omb-no-phone-verification/capture-local/`. Aggregate checks/probes/source/archive pinning in `/tmp/omb177-verification/final-receipt.json` and `verify-final.py`. Raw payloads remain private.
 
-Production169, main and prior branches remain unchanged. Any later deployment needs separate authorization, current idle/identity checks, CURRENT workspace/package backup, native dependency checks and new pinned deployment tooling, followed by installed repeated captures and health/history/model checks. Existing old scripts and pre177/pre-phone-removal archives must not be rerun blindly.
+The source-integration request initially left production169 unchanged. The later explicitly authorized177 deployment is recorded below. Main and prior branches remain unchanged. Further deployment/rollback still requires current identity/idle checks and CURRENT data backup; existing scripts are pinned to their exact starting builds and must not be rerun blindly.
+
+## Authorized production deployment
+
+The user explicitly requested deployment after qualification limits were disclosed. Fresh checks found production169/5f610ddf4 idle with27bots, Node24.22.2 and **Pi1.6.0**, newer than the source-integration SDK. No service swap occurred until fresh isolated1.6 checks passed: nine cases/104assertions,45native-schema comparisons, plus two-process persistent CLI/resume smoke17checks. CLI hash `e79626f2dd6f94aa45d30f3fa63cd84319a6eefcd150b353cfaf274366926774`; extension7e259... unchanged. Private helper defaults substitute config/engine-home/guide modules for isolated operator tests; no full app RPC/warm-session recovery claim. Broader backend/Electron limitations above remain, not erased by deployment.
+
+Fresh pinned169→177 tooling: private audit `deploy-upstream177-remote.sh`, `deploy177-verify.py`. Guards cover old identity, archive/SDK hashes, unchanged native dependency specs/imports, same-filesystem package moves, repeated bot/task/room idle checks, guide/assets, cold current workspace backup and CRC, failure-state retention and fail-closed recovery. Independent review identified rollback/grant-comparison issues; these were corrected and rechecked before execution. Synthetic verifier checks rejected message mutations and grant expansions. No live chat/provider actions were used as tests.
+
+Backup **`/home/ubuntu/.local/state/openmausbot-fork-backups/20261123T014925Z/`** retains the previous169package, complete cold `.openmausbot` in `workspace.tar.zst` (15,833,808,393bytes, zstd integrity checked), service/config verification receipts and private captures/SDK aggregates. Root filesystem retained about213Gfree. No old backup, branch or user data was deleted; main unchanged. For any later rollback, first back up CURRENT workspace again; do not overwrite newer conversations with this snapshot. The failed-workspace preservation path is recovery evidence, not a reason to discard newer activity.
+
+Installed results:
+- All**24,188**original message records preserve every original column's content hash; before/after count equal at validation. SQLite messages/runtime quick_check bothok.
+- All**27**bots' effective models, stored effort/thread/default settings and checked bot/task grant fields preserved, including autoApprove/alwaysAllow.
+-**23**previously indexed Pi previews remain indexed with no retired device/place/link sections. Data remains available.
+- All**2,377**archive regular files match installed bytes; fork manifest pins23ae89bc4/9473archive. All33guides readable/budgeted; phone-harness absent. Effective phone/device capabilities false, phone connector tools absent and USB endpoint404. Mobile chat/secure approvals remain supported.
+- Local/static and publicHTTPS health passed repeatedly; API PID24066, service wrapper24056, zero automatic restarts. Startup Doctor checked9, fixednone, reportednoproblems. Nineteen deployment-period journal lines contained no selected fatal/module/syntax/address/memory/SQLite-corruption signatures. Immediate checks are not long-term stability approval.
+
+### Installed complete-request captures on Pi1.6.0
+
+All requests used disposable synthetic fixtures/credentials, kernel-isolated loopback (sudo network namespace with uid/gid dropped to ubuntu), not real conversations. Remote unprivileged user namespaces are disabled. Observer last; no provider transport. Same current SDK/path/fixtures before and after:
+
+| Case | Refreshed169 | Installed177 | Change |
+| --- | ---: | ---: | ---: |
+| Ordinary Hi |7,475 |**7,619** |+144 |
+| Conditional app help |12,830 |**12,974** |+144 |
+
+Five initial tools. Each before/candidate/installed ordinary/help case and installed synthetic paired-phone case repeated twice; pairs equal excluding only prompt_cache_key. Before→after full payloads differ ONLY by core+137, native bash description+14 and removal of phone example−7. Candidate→installed equal after only package-root normalization. The synthetic paired-phone request equals ordinary installed, with stored registration/grant retained.
+
+Native text is **364**characters in a developer-message content field on SDK1.6, not the absent top-level instructions field. Original capture summaries report top-level0; wire-aware analysis correctly counts it. Ordinary tools2015/prefix4665/framing575; help tools2015/prefix9924/framing671. The older historical1697,375/12,730 used SDK1.5.2 and a7-character-longer native cwd: refreshed169 adds100 from native−7/framing+107, not an application-code change. Do not attribute that SDK/fixture shift to177 or compare installed7,619 directly with local candidate7,496.
+
+Remote `/tmp/omb177-deploy-audit/`, permanent backup `deployment-captures/`, and coding-host `/tmp/omb177-verification/deployed-captures/` hold raw private receipts. Authoritative stems `deploy177-before-{ordinary,apphelp}`, `deploy177-candidate-{ordinary,apphelp}`, `deploy177-installed-{ordinary,apphelp,phone}`, each1/2. Aggregate `deployed-capture-receipt.json`; analysis script `deploy177-capture-report.py` in the private audit directory. No universal token/context-size claim. Await normal-use acceptance; do not merge main/delete trials automatically.

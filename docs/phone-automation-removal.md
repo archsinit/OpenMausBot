@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-The user explicitly requested removal of the phone tool and its instructions. Implementation: `576184b0cf0284b87cdc3c9f8f271a44f1505b8d`, with final bundled-skill example cleanup `1e755f54397099fbe48104e704df3754fddc295c`. This is the sole intentional feature retirement on `integration/upstream-0.1.173`, not a return to the older reduced-feature branch. **Not deployed or merged to main.** Last verified production remains 0.1.169 / `5f610ddf4`; production phone behavior has not changed.
+The user explicitly requested removal of the phone tool and its instructions. Implementation: `576184b0cf0284b87cdc3c9f8f271a44f1505b8d`, with final bundled-skill example cleanup `1e755f54397099fbe48104e704df3754fddc295c`. This sole intentional feature retirement originated on `integration/upstream-0.1.173`, not the older reduced-feature branch. **Now deployed with177/23ae89bc4 at the user's explicit request; main acceptance remains pending.** See the [177 deployment record](upstream-0.1.177-trial.md#authorized-production-deployment) for current installed checks; the173 source/artifact measurements below remain historical.
 
 - Remove USB/ADB `phone` and paired-device `device` / `PHONE_*` integrations from preview, direct and room dispatch, irrespective of engine capabilities, retained grants, trigger words or `usbPhoneTakeover` settings.
 - Do not inject phone-control, phone-place/location or withheld-phone guidance. Also intentionally omit the automatic legacy mobile-app `Phone link:` diagnostic/nag; this is an additional prose removal, not removal of mobile connectivity.
@@ -40,7 +40,7 @@ Private receipts: `/tmp/omb-no-phone-verification/`; changed test list in `final
 
 ## Artifact and complete-request measurements
 
-The pre-removal 173 archive/captures in `upstream-0.1.173-trial.md` still contain phone automation and are historical. New archive: `/tmp/omb-no-phone-verification/openmausbot-0.1.173.tgz`, SHA-256 `2700907356dc9dfd140ea808566caa8dee7aa3a9e2b743be0cbf0064197b9975`; extracted candidate `/tmp/omb173-nophone02`, final source `1e755f543`. It contains no phone-harness assets; all 33 guides remain unchanged (21,957 characters, maximum 1,380). Direct probes of both packaged USB/device stdio entrypoints initialize without instructions, list zero tools and refuse stale calls.
+The pre-removal 173 archive/captures in `upstream-0.1.173-trial.md` still contain phone automation and are historical. Historical phone-only173 archive: `/tmp/omb-no-phone-verification/openmausbot-0.1.173.tgz`, SHA-256 `2700907356dc9dfd140ea808566caa8dee7aa3a9e2b743be0cbf0064197b9975`; extracted candidate `/tmp/omb173-nophone02`, final source `1e755f543`. It contains no phone-harness assets; all 33 guides remain unchanged (21,957 characters, maximum 1,380). Direct probes of both packaged USB/device stdio entrypoints initialize without instructions, list zero tools and refuse stale calls.
 
 Complete provider-built JSON minus only human text, actual Pi 1.5.2 / gpt-6.1-sol, frozen synthetic history/settings, observer last and blocked external transport:
 
@@ -54,4 +54,4 @@ Five initial tools throughout. Every case repeated twice; each pair equals after
 
 Receipts: `final-receipt-v2.json`, `final-verify-v2.py` and private `capture-local/` under the verification directory. Authoritative capture stems: `phone-before-matched`, `phone-final-ordinary`, `phone-before-apphelp`, `phone-final-apphelp`, `phone-rich-before`, `phone-rich-final` (each `-1/-2`). Intermediate captures/candidate01 and its byte-identical archive under `pre-final/` remain as superseded evidence. Preliminary unmatched-path/non-triggering help probes are not used in the table.
 
-Deployment requires separate authorization, current identity/idle checks, current workspace/package backup, artifact pinning and installed health/history/model/capture checks. Do not reuse the old deployment scripts blindly.
+The subsequent177 deployment passed current backup/health/history/model/capture checks, with installed ordinary7,619/app-help12,974 on Pi1.6 and synthetic paired-phone context equal to ordinary. Further deployment or rollback still requires separate authorization, current identity/idle checks, CURRENT workspace/package backup, artifact pinning and installed verification. Do not reuse the old deployment scripts blindly.

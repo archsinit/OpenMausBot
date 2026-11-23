@@ -6,15 +6,15 @@ This is the fork-only inventory, not a list of upstream features or releases.
 
 | Item | Recorded state |
 | --- | --- |
-| Integrated upstream base on the new trial branch | Published `v0.1.177` (`f02fb41cd399932ac4b070b76edc1eff50cdaa04`); not deployed |
-| Last verified production implementation | `5f610ddf49bbfb6dff39c4ed845a46c49c28ee60`, deployed 2026-11-18 |
+| Integrated upstream base on the new trial branch | Published `v0.1.177` (`f02fb41cd399932ac4b070b76edc1eff50cdaa04`); deployed as an explicitly authorized trial |
+| Last verified production implementation | `23ae89bc4649355fea3180ce4e41495186cbed35`, deployed2026-11-23; archive9473d328… |
 | Active integration branch | `integration/upstream-0.1.177`, from complete phone-free173 fork `380cb60bd`; older trial branches retained |
 | Fork main | `e60945380a66b3354c8d498aeb8005fce52788c0`; production-trial acceptance/merge pending |
-| Production versus candidate | Production remains 0.1.169; 177 integration retains phone-only removal and all prior changes; not installed and not fully backend/production-qualified |
-| Ordinary fresh-request overhead | Production169: **7,375 Unicode characters / five tools**. Matched local177candidate **7,496 / five tools**, versus phone-free173baseline7,345 (+151: core+137/bash-prose+14). Not installed/comparable to the older remote cwd without normalization |
-| Split guide corpus | Candidate177: **33 resources / 22,107 characters**, each below1,400 (max1,380); production169 corpus21,896. Not all guides load initially |
+| Production versus candidate | Production177/23ae89bc4; cold backup, health/history/model/grant checks and repeated installed captures passed. Broader qualification remains partial; normal-use acceptance pending |
+| Ordinary fresh-request overhead | Installed177/Pi1.6: **7,619 Unicode characters / five tools**, versus refreshed169/Pi1.6 baseline7,475 (+144: core+137/bash+14/phone-example−7). App help12,974. Older SDK/path candidate/history rows are separate measurements |
+| Split guide corpus | Installed177: **33 resources / 22,107 characters**, each below1,400 (max1,380); historical169 corpus21,896. Not all guides load initially |
 
-The inventory describes177 plus all earlier fork changes. The169 C/T/P1–P2/S1–S7 changes are deployed; newer integration changes and P3 phone removal remain candidate-only. See the [177 trial](upstream-0.1.177-trial.md) for exact release, artifacts, qualification and limits. Documentation/test commits do not deploy themselves.
+The inventory describes the deployed177 trial with all earlier changes, including P3 phone removal, T5 operator preservation and P4 terminal hints. Fresh Pi1.6 qualification, current workspace/package backup and installed checks passed; this does not erase the broader qualification limits. See the [177 deployment record](upstream-0.1.177-trial.md). Main/trial cleanup still needs explicit acceptance; docs commits do not deploy themselves.
 
 ## 1. Prompt and context optimizations
 
@@ -67,8 +67,8 @@ These repair reviewed upstream defects; they are not mechanisms for shrinking pr
 | S5 | Bind image/markup containment, file type, size and bounded reads to the opened descriptor; retain valid in-root symlinks and VM paths | 169 integration | `server/image-edit-source.ts`, `server/routes/image-tools.ts`, `server/routes/image-tools-confinement.test.ts` |
 | S6 | Include normalized MCP selection in full team-setup revisions, distinguishing unrestricted from no servers; invalidate stale Undo/deletion cards | 169 integration | `server/team-setup-requests.ts`, `server/team-setup-requests.test.ts` |
 | S7 | Recheck surviving revision targets after awaited deletion and before synchronous Undo restoration, protecting newer MCP/Chief choices | 169 follow-up | `server/team-setup-requests.ts`, `server/team-setup-requests.test.ts` |
-| S8 | Recheck pending check-back membership/liveness across awaited starts; Stop invalidates the old dispatch tick even across restart | 173 integration, candidate only | `server/host/check-backs.ts`, `server/host/check-backs.test.ts` |
-| S9 | Register warm Codex sessions before synchronous capacity eviction, clear discarded timers and report admission truthfully;177 shared place covers admission/lease return alongside upstream new-engine exemption | 173/177 integration, candidate only | `server/drivers/codex-warm.ts`, `server/drivers/codex-warm.test.ts` |
+| S8 | Recheck pending check-back membership/liveness across awaited starts; Stop invalidates the old dispatch tick even across restart | 173 integration; deployed with177 | `server/host/check-backs.ts`, `server/host/check-backs.test.ts` |
+| S9 | Register warm Codex sessions before synchronous capacity eviction, clear discarded timers and report admission truthfully;177 shared place covers admission/lease return alongside upstream new-engine exemption | 173/177 integration; deployed with177 | `server/drivers/codex-warm.ts`, `server/drivers/codex-warm.test.ts` |
 
 Limits: upload coordination is per instance/process, not a filesystem lock against arbitrary external writers. Non-Linux image-reader fallback is unqualified. Mixed-plan Undo is not atomic: completed deletions remain completed if later drift prevents restoration, while newer survivor state is preserved and the card is not marked undone.
 
@@ -91,11 +91,11 @@ Verification details and limitations live in [the 169 production record](upstrea
 - The old approximately 5.8k-character reduced-feature branch is separate and is not part of this implementation. Its removals must not be copied back.
 - Native tool implementations and schemas are not replaced with generic execute-anything wrappers to obtain context savings. Listed safety repairs intentionally change the defective runtime checks.
 - Upstream features such as Bitwarden, team files, image editing, voice and UI improvements are included because of upstream integration; they are not all custom fork inventions.
-- Upstream 173's check_back, compaction and other released features are included in the new integration, not production yet. Candidate overhead is measured; installed-173 overhead is not. Reviewed shell/trigger/table variants are recognized exactly; frozen original baselines and unknown-prose passthrough remain intact.
+- Upstream173/177 features now ship in the177 production trial, alongside phone retirement and all fork safeguards. No installed173 result is invented;177 installed measurements use Pi1.6 with a fresh169 control. Exact reviewed variants and frozen baselines/unknown-prose passthrough remain intact.
 - No automatic merge to main, branch deletion, unattended deployment or provider-call test is authorized by this inventory. Trial acceptance remains explicit.
 
 ## Keep this inventory current
 
 For every update, compare against the exact integrated upstream tag, not unreleased main. Add or revise a stable ID above for each intentional fork delta; distinguish context changes, policy changes, runtime repairs, tests and process. When upstream absorbs a repair, record that evidence/status instead of silently forgetting it. Check implementation paths and regression coverage, preserve the maintenance contract, update the overhead ledger from actual isolated captures, and state deployment/main-merge status separately.
 
-Reproduce the current source-level inventory with `git diff --name-status v0.1.177 integration/upstream-0.1.177`; the173 snapshot remains in its retained branch. The deployed 169 comparison remains `git diff --name-status v0.1.169 integration/upstream-0.1.169`. For future releases, change the baseline only after integration/review. Integration and documentation commits do not deploy themselves; the installed package remains implementation `5f610ddf4` until a separate authorized deployment.
+Reproduce the current source-level inventory with `git diff --name-status v0.1.177 integration/upstream-0.1.177`; the173 snapshot remains in its retained branch. The deployed 169 comparison remains `git diff --name-status v0.1.169 integration/upstream-0.1.169`. For future releases, change the baseline only after integration/review. The installed package is explicitly deployed implementation `23ae89bc4`, pinned archive9473d328…. Further updates still need separate authorization/current backup; neither branch pushes nor documentation deploy themselves.
