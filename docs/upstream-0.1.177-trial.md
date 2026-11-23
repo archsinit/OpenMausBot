@@ -1,6 +1,6 @@
 # Upstream 0.1.177 integration trial
 
-**Integration branch only; not deployed or merged to main.** Production remains the last verified0.1.169 implementation `5f610ddf4`. This request changes source only, not the running server, its VM hardware or private workspace.
+Implementation merge `23ae89bc4649355fea3180ce4e41495186cbed35` has parents `380cb60bd` and stable `f02fb41cd`. **Integration branch only; not deployed or merged to main.** Production remains the last verified0.1.169 implementation `5f610ddf4`. This request changes source only, not the running server, its VM hardware or private workspace.
 
 ## Release and ancestry
 
@@ -53,10 +53,24 @@ Only disposable fake engines/devices, synthetic loopback providers and network n
 
 Actual SDK checks exercise original177 request_sign_in/vm_exec/what_changed advertised schemas and callbacks, bounded discovery/no discovery actions, forbidden callback absence, real synthetic bash default120s/invalid90000ms rejection, and operator SYSTEM/APPEND/relative extension/skill preservation. Runtime extension SHA256 `7e259fcc740a4b4a5558a660e07f5deb3d887e254e0c890559bad5f7b71539af`. Historical trigger conversion still adds two empty properties maps; no universal byte-identical schema claim. Persistent native sessions and real app/provider/native installer behavior remain unqualified.
 
-**Not a clean full-project/backend qualification.** The much larger changed backend was only sampled; the previous173 backend stall/gap was not resolved by these runs. ACP catalog checkedAt initially returned0 instead of>0, then passed unchanged retry: cause unresolved, not counted as stable qualification. Electron native relaunch could not load libgtk-3.so.0 in this environment; it was explicitly excluded from the later Node run, not made green by changing product behavior. A /tmp mount-root sharing fixture was corrected to use a private child folder, preserving the root/home refusal guard. A forced happy-dom renderer attempt failed on incompatible SSR/Node fixtures; all176files subsequently passed in their intended default environment without product changes. Original red/in-progress receipts remain.
+**Not a clean full-project/backend qualification.** The much larger changed backend was only sampled; the previous173 backend stall/gap was not resolved by these runs. ACP catalog checkedAt initially returned0 instead of>0, then passed unchanged retry: cause unresolved, not counted as stable qualification. Electron native relaunch could not load libgtk-3.so.0 in this environment; it was explicitly excluded from the later Node run, not made green by changing product behavior. A /tmp mount-root sharing fixture was corrected to use a private child folder, preserving the root/home refusal guard. A forced happy-dom renderer attempt failed on incompatible SSR/Node fixtures; all176files subsequently passed in their intended default environment without product changes. Original red/in-progress receipts remain. Five upstream extra EOF blank lines were tidied for the staged whitespace gate; no behavior change.
 
 Private receipts `/tmp/omb177-verification/`, including `release-backend/REPORT.md`, `pi-sdk/HANDOFF.md`, renderer logs, builds, smoke, dispatch and early failures. Independent bounded source review found no material remaining preservation issue; this is not a complete security audit or deployment approval.
 
 ## Artifact and measurements
 
-New177 archive and paired complete-provider captures are pinned after final assembly. The earlier phone-free173 archive is a comparison baseline, not a177 build. Production169, main and prior branches remain unchanged; any later deployment needs separate authorization, current idle/identity checks, CURRENT workspace/package backup and new pinned deployment tooling. Existing old scripts must not be rerun blindly.
+Archive `/tmp/omb177-verification/openmausbot-0.1.177.tgz`, SHA256 `9473d328c79f0cfdad72b24687f19131de40ed67f003b475767c8db5c7e3d38c`; extracted `/tmp/omb177-candidate`, built from the implementation above. Packaged USB/device entrypoints initialize without instructions, list zero tools and refuse stale calls; phone-harness assets remain absent. Earlier phone-free173 archives are comparison baselines, not177 builds.
+
+Matched local complete provider-built JSON minus human text, actualPi1.5.2/gpt-6.1-sol, frozen synthetic settings/bot/history, observer last, external transport kernel-blocked:
+
+| Fixture | Phone-free173 baseline |177candidate | Difference |
+| --- | ---: | ---: | ---: |
+| Ordinary Hi |7,345 |**7,496** |+151 |
+| Conditional app help |12,628 |**12,779** |+151 |
+| Hi with synthetic paired Calendar-enabled phone/write grant |7,345 |**7,496** |+151 |
+
+All six cases repeated twice; each pair identical excluding only prompt_cache_key. Before→after full payloads differ only in equal-length package roots, the+137-character core and+14-character native bash description stating actual default120/max900seconds. Initial schemas remain unchanged; five tools in all cases. Ordinary components native384/tools2015/prefix4629/framing468; app help native384/tools2015/prefix9816/framing564. Paired phone request exactly equals ordinary, with its registration/grant retained and no phone-control instructions. These local totals are not installed measurements; the local native cwd is13characters longer than older remote captures, and candidate paths differ from production. Do not infer installed177 overhead.
+
+Authoritative stems `up177-before-ordinary/apphelp/phone` and `up177-after-ordinary/apphelp/phone`, each -1/-2, under private `/tmp/omb-no-phone-verification/capture-local/`. Aggregate checks/probes/source/archive pinning in `/tmp/omb177-verification/final-receipt.json` and `verify-final.py`. Raw payloads remain private.
+
+Production169, main and prior branches remain unchanged. Any later deployment needs separate authorization, current idle/identity checks, CURRENT workspace/package backup, native dependency checks and new pinned deployment tooling, followed by installed repeated captures and health/history/model checks. Existing old scripts and pre177/pre-phone-removal archives must not be rerun blindly.

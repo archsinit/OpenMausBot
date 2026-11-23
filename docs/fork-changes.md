@@ -11,7 +11,7 @@ This is the fork-only inventory, not a list of upstream features or releases.
 | Active integration branch | `integration/upstream-0.1.177`, from complete phone-free173 fork `380cb60bd`; older trial branches retained |
 | Fork main | `e60945380a66b3354c8d498aeb8005fce52788c0`; production-trial acceptance/merge pending |
 | Production versus candidate | Production remains 0.1.169; 177 integration retains phone-only removal and all prior changes; not installed and not fully backend/production-qualified |
-| Ordinary fresh-request overhead | Production 169: **7,375 Unicode characters / five tools**. Refreshed phone-free173 local baseline **7,345 / five tools**; 177 complete captures recorded in its trial/ledger after packaging, not installed measurements |
+| Ordinary fresh-request overhead | Production169: **7,375 Unicode characters / five tools**. Matched local177candidate **7,496 / five tools**, versus phone-free173baseline7,345 (+151: core+137/bash-prose+14). Not installed/comparable to the older remote cwd without normalization |
 | Split guide corpus | Candidate177: **33 resources / 22,107 characters**, each below1,400 (max1,380); production169 corpus21,896. Not all guides load initially |
 
 The inventory describes177 plus all earlier fork changes. The169 C/T/P1–P2/S1–S7 changes are deployed; newer integration changes and P3 phone removal remain candidate-only. See the [177 trial](upstream-0.1.177-trial.md) for exact release, artifacts, qualification and limits. Documentation/test commits do not deploy themselves.

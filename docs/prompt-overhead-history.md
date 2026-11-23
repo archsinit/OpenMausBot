@@ -1,6 +1,6 @@
 # Fresh-request overhead history
 
-Production remains 169. The latest prepared 173 candidate explicitly removes built-in phone automation; its separate matched local measurements appear under [phone-only retirement](#explicit-phone-only-retirement-after-173-integration). Earlier full-feature sections describe production or historical snapshots, not the phone-free candidate.
+Production remains 169. The latest prepared177candidate retains explicit phone automation removal; see its [new matched integration measurements](#177-integration-retaining-phone-removal). The earlier [phone-only retirement](#explicit-phone-only-retirement-after-173-integration) remains a historical baseline. Earlier full-feature sections describe production or historical snapshots, not the phone-free candidate.
 
 ## Definition and comparison rules
 
@@ -123,13 +123,39 @@ Six cases each captured twice; equality excludes only prompt_cache_key. Ordinary
 
 Archive SHA-256 `2700907356dc9dfd140ea808566caa8dee7aa3a9e2b743be0cbf0064197b9975`; candidate `/tmp/omb173-nophone02`. New bundled Pi extension SHA-256 `ee519f9e122157b63b05d78bf685aec6361519450579a8760cdcac68c4addabd`, freshly checked against actual SDK allowed/denied callbacks. Private receipts `/tmp/omb-no-phone-verification/final-receipt-v2.json`, capture labels and scripts in the removal record. No installed-phone-free overhead exists. Earlier full-feature/production rows remain historical and are not silently rewritten.
 
+## 177 integration retaining phone removal
+
+Published stable177 (`f02fb41cd399932ac4b070b76edc1eff50cdaa04`), implementation merge `23ae89bc4649355fea3180ce4e41495186cbed35`, starts from the complete phone-free173fork380cb60bd. [Trial/qualification record](upstream-0.1.177-trial.md). Not deployed or merged to main; broad backend/native qualification remains partial.
+
+Fresh matched local complete provider JSON captures reuse the same synthetic frozen bot/settings/history, Pi1.5.2/gpt-6.1-sol, observer-last hook, loopback-only network namespace and equal-length package roots. Every case repeated twice; pairs differ only in prompt_cache_key.
+
+| Local fixture | Refreshed phone-free173 |177candidate | Change |
+| --- | ---: | ---: | ---: |
+| Ordinary Hi |7,345 |**7,496** |+151 |
+| Conditional app help |12,628 |**12,779** |+151 |
+| Hi with synthetic paired Calendar-enabled phone/write grant |7,345 |**7,496** |+151 |
+
+Five initial tools throughout. Full payload equality after only package-root normalization and the two reviewed changes: **+137** in inline core (1092→1229), preserving new smallest-step instruction/kind handoffs, immediate other work and unverified Done/re-read; **+14** in native bash description stating actual120sdefault/900smaximum rather than no default. Initial declaration schemas are unchanged. Nothing else was dropped/rewritten to meet a size target.
+
+| Component |173local ordinary |177local ordinary |173local app help |177local app help |
+| --- | ---: | ---: | ---: | ---: |
+| Native |384 |384 |384 |384 |
+| Declarations |2001 |2015 |2001 |2015 |
+| App prefix |4492 |4629 |9679 |9816 |
+| Framing |468 |468 |564 |564 |
+| **Total** |**7345** |**7496** |**12628** |**12779** |
+
+Synthetic paired-phone requests equal ordinary after each build; no control instructions reappear and phone records/grants remain. Guide corpus33/22,107chars/max1380, up150 from the updated sign-in guide; Chrome hold restrictions stay inline rather than hiding a new permission rule in a manual. These are LOCAL candidate results, not installed measurements: native cwd384 is13chars longer than historical remote371, and package roots differ from production. Do not compare7496 directly with production7375 or infer installed177 overhead.
+
+Archive `/tmp/omb177-verification/openmausbot-0.1.177.tgz`, SHA256 `9473d328c79f0cfdad72b24687f19131de40ed67f003b475767c8db5c7e3d38c`; candidate `/tmp/omb177-candidate`. Bundled Pi extension hash `7e259fcc740a4b4a5558a660e07f5deb3d887e254e0c890559bad5f7b71539af`, qualified with9actualSDKcases/104checks; inherited trigger representation mismatch remains separately recorded. Private `final-receipt.json`/`verify-final.py` under the verification directory; raw capture stems `up177-before-{ordinary,apphelp,phone}` and `up177-after-{ordinary,apphelp,phone}`, each1/2, under `/tmp/omb-no-phone-verification/capture-local/`. No live chats/providers used.
+
 ## Bottom line
 
 - Earliest controlled fresh baseline → current: **101,412 → 7,375**, down **94,037 characters (92.73%)** across the recorded evolution.
 - Initial full-feature indexed fork → current: **94,983 → 7,375**, down **87,608 (92.24%)**.
 - First full-feature brief-guide build → current: **7,323 → 7,375**, net **+52 (0.71%)**, while retaining later features, explicit authorized automation and safeguards.
 - Current production: **0.1.169**, implementation `5f610ddf4`; deployed after idle/backup checks. Main is not merged pending trial acceptance.
-- Latest prepared integration: **0.1.173 plus explicit phone-only removal**, implementation `1e755f543` (main removal `576184b0c`), separate trial branch and not deployed. Matched local ordinary7,345/app-help12,628, five tools; synthetic paired-phone guidance is gone. Historical pre-removal173 matched169; new local measurements are a separate fixture track.
+- Latest prepared integration: **0.1.177**, implementation `23ae89bc4`, separate trial branch and not deployed. Matched local ordinary7,496/app-help12,779, five tools; +151 explained above, with phone-control guidance still absent. Historical production/full-feature/phone-only rows remain separate snapshots.
 
 ## Keep tracking future updates
 
