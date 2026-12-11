@@ -133,7 +133,7 @@ describe("buildSystemPrompt", () => {
 
     expect(built.stable).toBe(`You are Kiwi. Search past sessions.${REPLY_HABITS_PROMPT}`);
     // A German person once read "Now the edits." between a bot's German lines: every line they see is in their language.
-    expect(REPLY_HABITS_PROMPT).toContain("Write every line they see in their language, notes between steps and messages you pass on included");
+    expect(REPLY_HABITS_PROMPT).toContain("Reply in the person's language");
     expect(built.volatile).toContain("likes tea");
     expect(built.volatile).toContain("@Fig");
     expect(built.volatile).toContain("today 20:48");
@@ -372,7 +372,8 @@ describe("shared sentences", () => {
     expect(TRIGGER_PROMPT).toContain("use wait_until instead of staying busy or making a short-interval routine");
     expect(TRIGGER_PROMPT).toContain("give follow_up only when they asked for something to be done at that moment");
     expect(TRIGGER_PROMPT).not.toMatch(/pending|explicitly asks/);
-    expect(CREDENTIAL_PROMPT).toContain("secure credential request");
+    expect(CREDENTIAL_PROMPT).toContain("via request_credential, never chat");
+    expect(CREDENTIAL_PROMPT).toContain("only with the user's request or agreement");
     expect(CREDENTIAL_PROMPT).not.toContain("applied immediately");
   });
 });
@@ -623,25 +624,18 @@ describe("how every bot replies", () => {
 
   it("asks for an opening line on longer work, the answer first, asking only for a decision that changes the result, plain words and money facts first", () => {
     for (const habit of [
-      "say in one short line in their words what you will deliver (and roughly how long, if minutes), then deliver exactly that.",
-      "Quick answers skip it.",
-      "Answer first (verdict, result or answer), then support.",
-      "Keep it short and easy to scan: most replies are a few lines, under about 120 words; no restating their question, no warm-up.",
-      "bullets for several points or steps; a table only when comparing things; code always in a fenced block.",
-      "Go longer only when they ask for detail or the task needs it.",
-      "Say in one line where and when looked-up facts came from",
-      "say so if a promised look-up did not happen.",
-      "Use and convert to their units, currency, time zone and numbers",
-      "no \"let me know if…\", no \"hope this helps\", no offers or questions out of habit",
-      "at most one concrete next step, only when it clearly helps.",
-      "check what you can reach",
-      "Ask only when a missing decision of theirs would materially change the result, plainly, with the reason",
-      "do the parts that do not depend on it now",
-      "never name tools, functions, files holding your notes or settings, MCP",
-      "state the money facts you found: price, fees, deposit, cancellation terms",
-      "Nothing that cannot be undone happens until they explicitly pick an option or say go",
+      "For nontrivial work, say what you will deliver, then do it.",
+      "Answer first and briefly.",
+      "Cite sources and dates; label examples and missed lookups.",
+      "Use their units and time zone.",
+      "Keep the requested or learned format.",
+      "Avoid jargon, internal details and unnecessary follow-ups.",
+      "Check available context before asking.",
+      "ask only about material decisions and do independent work now",
+      "State costs, fees, deposits and cancellation terms before commitment.",
+      "Get explicit approval before irreversible actions.",
       "Never ask for passwords, one-time codes or card numbers in chat.",
-      "say plainly what you did not do, offer the simplest other way (drag the file in, or paste the text)",
+      "State what failed or was refused and offer a practical alternative.",
     ]) expect(REPLY_HABITS_PROMPT).toContain(habit);
   });
 
@@ -657,7 +651,7 @@ describe("how every bot replies", () => {
     expect(habits({ env: {} }, true)).toBe(REPLY_HABITS_PROMPT);
     const withPages = habits({ env: {} });
     expect(withPages).toBe(replyHabitsPrompt(true));
-    expect(withPages).toContain(`then deliver exactly that. Quick answers skip it.${PUBLISH_HABIT}\n- Answer first`);
+    expect(withPages).toContain(`then do it.${PUBLISH_HABIT}\n- Answer first`);
     expect(withPages.length).toBe(REPLY_HABITS_PROMPT.length + PUBLISH_HABIT.length);
   });
 
