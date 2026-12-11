@@ -23,7 +23,11 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(root, "dist-server"), join(out, "dist-server"), { recursive: true });
 cpSync(join(root, "dist"), join(out, "dist"), { recursive: true });
-if (existsSync(join(root, "skills"))) cpSync(join(root, "skills"), join(out, "skills"), { recursive: true });
+const retiredSkills = new Set(["phone-harness", "data-dashboards", "publish-to-netlify"]);
+if (existsSync(join(root, "skills"))) cpSync(join(root, "skills"), join(out, "skills"), {
+  recursive: true,
+  filter: (path) => !retiredSkills.has(path.slice(join(root, "skills").length + 1).split(/[\\/]/, 1)[0]),
+});
 // The enterprise layer, under the path the server loads it from.
 // Source-available under its own license; inert without OMB_LICENSE_KEY.
 const enterpriseBundle = join(root, "dist-server", "enterprise", "server", "index.js");
@@ -49,8 +53,8 @@ writeFileSync(
       license: "Apache-2.0",
       type: "module",
       bin: { openmausbot: "cli.js" },
-      // Never bundled, so npm installs them beside the server: DuckDB and
-      // resvg are native addons that npm picks per platform from their
+      // Never bundled, so npm installs them beside the server: resvg is
+      // a native addon that npm picks per platform from its
       // optional packages, the 1Password SDK reads its WebAssembly core
       // from beside itself, and the server loads the Claude Agent SDK and
       // Grok Build's Cursor SDK by name at run time (see loadClaudeSdk and
@@ -59,7 +63,6 @@ writeFileSync(
         "@1password/sdk": app.dependencies["@1password/sdk"],
         "@anthropic-ai/claude-agent-sdk": app.dependencies["@anthropic-ai/claude-agent-sdk"],
         "@cursor/sdk": app.dependencies["@cursor/sdk"],
-        "@duckdb/node-api": app.dependencies["@duckdb/node-api"],
         "@resvg/resvg-js": app.dependencies["@resvg/resvg-js"],
       },
       files: ["cli.js", "dist-server", "dist", "skills", "enterprise", "LICENSE", "README.md"],

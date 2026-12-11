@@ -4,6 +4,8 @@
 import { resolveAgentsCall } from "../../shared/agents-tool-names.ts";
 import { TOOL_SCHEMA_PROFILE_ENV } from "../tool-schema-profile.ts";
 import { toolsForShareProfile, type ListedTool } from "../tool-list-budget.ts";
+import { LEAN_AGENT_TOOLS_ENV, leanAgentTool } from "./lean-tool-advertisement.ts";
+import { WORKFLOW_GUIDE_TOOL } from "./agents-workflow-guide.ts";
 import { TOOL_BRIDGE_ENV, createToolBridge } from "./agents-bridge.ts";
 import { availableTools, catalogProfileFromEnv } from "./agents-catalog.ts";
 import { DEFER_TOOLS_ENV, withDeferMarks } from "./agents-claude-defer.ts";
@@ -18,7 +20,7 @@ export function agentsToolList(env: NodeJS.ProcessEnv) {
   const profile = catalogProfileFromEnv(env);
   const available = availableTools(profile);
   const bridge = env[TOOL_BRIDGE_ENV] === "1" ? createToolBridge(available) : undefined;
-  const listed = bridge ? bridge.listed : env[DEFER_TOOLS_ENV] === "1" ? withDeferMarks(available, profile.chief) : available;
+  const listed = bridge ? bridge.listed : env[DEFER_TOOLS_ENV] === "1" ? withDeferMarks(available, profile.chief) : env[LEAN_AGENT_TOOLS_ENV] === "1" ? available.map(leanAgentTool) : available;
   // A share of the session's tool budget fits only what is shown; calls are checked against `available` as they are.
   return { available, bridge, listed: toolsForShareProfile(listed as readonly ListedTool[], env[TOOL_SCHEMA_PROFILE_ENV], (line) => console.warn(`[agents] ${line}`)) as typeof listed };
 }
@@ -62,6 +64,10 @@ export function agentsMcp(env: NodeJS.ProcessEnv): (msg: Json) => Promise<Json |
           // A name written into use_tool fails the call, not the protocol: the chat runtime ends a turn on a protocol error.
           const unknown = `Unknown tool: ${name}`;
           return bridged ? textResult(id, unknown, true) : rpcErr(id, -32602, unknown);
+        }
+        if (runs === WORKFLOW_GUIDE_TOOL && args.topic === "tool") {
+          const tool = available.find((item) => item.name === args.name);
+          return tool ? textResult(id, JSON.stringify(tool)) : textResult(id, "Tool is not available in this profile.", true);
         }
         const startedAt = Date.now();
         try {

@@ -6,6 +6,7 @@ import { FILE_MAX_BYTES, limitMegabytes } from "../../shared/upload-limits.ts";
 import { agentToolAnnotations } from "../agent-tool-policy.ts";
 import { MAX_MCP_SERVERS_TOTAL } from "../mcp-registry.ts";
 import { CHAT_CARD_TOOL_DEFINITIONS } from "./agents-chat-card-tools.ts";
+import { WORKFLOW_GUIDE_DEFINITION } from "./agents-workflow-guide.ts";
 import { DEVS_TOOL_DEFINITIONS } from "./agents-devs-tools.ts";
 import { HELPER_TOOL_DEFINITIONS } from "./agents-helper-tools.ts";
 import { WHAT_CHANGED_TOOL_DEFINITION } from "./agents-what-changed-tool.ts";
@@ -22,6 +23,7 @@ import { IMAGE_TOOL_DEFINITIONS, IMAGE_TOOL_NAMES } from "./agents-image-tools.t
 import { VIDEO_TOOL_DEFINITIONS, VIDEO_TOOL_NAMES } from "./agents-video-tools.ts";
 import { SPEECH_TOOL_DEFINITIONS, SPEECH_TOOL_NAMES } from "./agents-speech-tools.ts";
 import { HOSTING_TOOL_DEFINITIONS, HOSTING_TOOL_NAMES } from "./agents-hosting-tools.ts";
+import { PAGE_TOOL_NAMES } from "./agents-pages-tools.ts";
 import { MEETING_TOOL_DEFINITIONS, MEETING_TOOL_NAMES } from "./agents-meeting-tools.ts";
 import { MAUSBOT_TOOL_DEFINITIONS } from "./agents-mausbot-tools.ts";
 import { PERSON_TOOL_DEFINITIONS } from "./agents-person-tools.ts";
@@ -130,6 +132,7 @@ const APPLIES_OUTCOME = APPLIES_AT_ONCE + " It never raises another bot's execut
 
 
 const TOOL_DEFINITIONS = [
+  WORKFLOW_GUIDE_DEFINITION,
   {
     name: "create_options_card",
     description:
@@ -896,8 +899,14 @@ const NO_LOCAL_VM_SURFACE = {
   description: "auto = suitable configured computer, cloud = the bot's cloud computer or self-hosted VPS, local = user's own desktop, browser = built-in browser. Omit to list. This server cannot give a bot a Local VM, so vm is not a place here.",
 };
 
+const RETIRED_TOOLS = new Set([
+  ...PAGE_TOOL_NAMES, ...HOSTING_TOOL_NAMES, ...MEETING_TOOL_NAMES,
+  ...COMPUTER_ASK_TOOL_NAMES, ...SHARED_COMPUTER_TOOL_NAMES,
+  "vm_exec", "select_computer", "reset_cloud_computer", "fill_login",
+]);
+
 export function availableTools(profile: CatalogProfile) {
-  const tools = withoutToolsOff(catalogTools(profile), profile.toolsOff ?? []);
+  const tools = withoutToolsOff(catalogTools(profile), profile.toolsOff ?? []).filter((tool) => !RETIRED_TOOLS.has(tool.name));
   const placed = profile.cloudHome
     ? tools.filter(tool => !LOCAL_VM_TOOL_NAMES.has(tool.name)).map(tool => tool.name === "select_computer"
       ? { ...tool, inputSchema: { ...tool.inputSchema, properties: { surface: CLOUD_HOME_SURFACE } } }

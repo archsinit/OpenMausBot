@@ -97,7 +97,7 @@ export function useChatMoreItems(profile: Bot, phoneHeader = false): { items: Si
     } satisfies SidebarMenuItem]),
     {
       key: "computer",
-      label: t("chat.computer"),
+      label: t("computer.tab.files"),
       icon: <Monitor size={16} />,
       active: state.computerOpen,
       onSelect: () => dispatch({ type: "toggleComputer" }),

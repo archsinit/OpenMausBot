@@ -33,6 +33,7 @@ import { callMausBotTool, MAUSBOT_TOOL_NAMES } from "./agents-mausbot-tools.ts";
 import { callPageTool, PAGE_TOOL_NAMES } from "./agents-pages-tools.ts";
 import { callShareTool, SHARE_TOOL_NAMES } from "./agents-share-tool.ts";
 import { callPersonTool, PERSON_TOOL_NAMES } from "./agents-person-tools.ts";
+import { readWorkflowGuide, WORKFLOW_GUIDE_TOOL } from "./agents-workflow-guide.ts";
 import { callDevsTool, DEVS_TOOL_NAMES } from "./agents-devs-tools.ts";
 
 export interface ToolCallContext {
@@ -182,6 +183,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
   const args = dropBlankArguments(name, given);
   const refused = outOfBounds(name, fullInputSchema(name), args);
   if (refused) return { text: refused, isError: true };
+  if (name === WORKFLOW_GUIDE_TOOL) return readWorkflowGuide(args.topic);
   const member = agentsCallMember(name, args);
   const { botId: BOT_ID, threadId: THREAD_ID } = context;
   const { api, apiResponse } = context.client;

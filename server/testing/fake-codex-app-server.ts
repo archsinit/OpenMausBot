@@ -330,9 +330,12 @@ const resolvedSandbox = (params: Record<string, unknown>) => {
   return { type: "readOnly" };
 };
 
-type McpStartup = { status: "ready"; tools: string[] } | { status: "failed"; error: string };
+type McpStartup = { status: "ready"; tools: string[]; toolListBytes?: number } | { status: "failed"; error: string };
 let mcpStartup: Record<string, McpStartup> | undefined;
 /** codex-cli 0.160.1's initialize for every server it connects. */
+function readyTools(tools: Array<{ name: string }>): McpStartup {
+  return { status: "ready", tools: tools.map((tool) => tool.name), ...(process.env.FAKE_CODEX_MEASURE_MCP === "1" ? { toolListBytes: Buffer.byteLength(JSON.stringify(tools)) } : {}) };
+}
 const CODEX_MCP_HANDSHAKE = { protocolVersion: "2025-06-18", capabilities: { elicitation: { form: {}, url: {} } }, clientInfo: { name: "codex-mcp-client", title: "Codex", version: "0.160.1" } };
 const mcpMounts = (): Record<string, Record<string, unknown>> => {
   const mounts: Record<string, Record<string, unknown>> = {};
@@ -370,7 +373,7 @@ const startStdioMcp = (mount: Record<string, unknown>, handshake: unknown): Prom
       try { frame = JSON.parse(line); } catch { continue; }
       if (frame.error) return done({ status: "failed", error: mcpError(frame.error.message) });
       if (frame.id === 1) { write({ method: "notifications/initialized" }); write({ id: 2, method: "tools/list", params: {} }); }
-      if (frame.id === 2) return done({ status: "ready", tools: (frame.result?.tools ?? []).map((tool: { name: string }) => tool.name) });
+      if (frame.id === 2) return done(readyTools(frame.result?.tools ?? []));
     }
   });
   write({ id: 1, method: "initialize", params: handshake });
@@ -394,7 +397,7 @@ const startUrlMcp = async (mount: Record<string, unknown>, handshake: unknown): 
     await post({ id: 1, method: "initialize", params: handshake });
     await post({ method: "notifications/initialized" });
     const listed = await post({ id: 2, method: "tools/list", params: {} });
-    return { status: "ready", tools: (listed?.tools ?? []).map((tool: { name: string }) => tool.name) };
+    return readyTools(listed?.tools ?? []);
   } catch (error) { return { status: "failed", error: mcpError(error) }; }
 };
 const startMcpServers = async (): Promise<Record<string, McpStartup>> => {

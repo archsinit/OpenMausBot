@@ -41,7 +41,7 @@ import {
   type PromptSection,
 } from "./system-prompt.ts";
 import { loginPlace } from "../shared/logins.ts";
-import { PUBLISH_HABIT, REPLY_HABITS_PROMPT, replyHabitsPrompt } from "./reply-habits.ts";
+import { REPLY_HABITS_PROMPT, replyHabitsPrompt } from "./reply-habits.ts";
 import { readFileSync } from "node:fs";
 import { PAGE_TOOL_DEFINITIONS } from "./drivers/agents-pages-tools.ts";
 import { HOSTING_TOOL_DEFINITIONS } from "./drivers/agents-hosting-tools.ts";
@@ -639,20 +639,12 @@ describe("how every bot replies", () => {
     ]) expect(REPLY_HABITS_PROMPT).toContain(habit);
   });
 
-  it("tells only a turn that has publish_page to publish what others will open, and to say the link is public", () => {
-    expect(REPLY_HABITS_PROMPT).not.toContain("published to a link");
-    expect(PUBLISH_HABIT).toContain("Something for others to open (share, send to someone, post) is a page published to a link, unless they asked for a format: say anyone with the link can open it.");
-    expect(PUBLISH_HABIT).toContain("Anything just for them is a file or a page here; when you cannot publish, give the file in one sentence, no retries.");
-    // It names no tool, so a bot without the tool is never pointed at one.
-    expect(PUBLISH_HABIT).not.toMatch(/publish_page|tool/);
-    const habits = (agents: object | undefined, pagesOff?: boolean) =>
-      buildSystemPrompt("You are Kiwi.", "", [], agents, { pagesOff }).sections.find((section) => section.id === "reply-habits")!.text;
-    expect(habits(undefined)).toBe(REPLY_HABITS_PROMPT);
-    expect(habits({ env: {} }, true)).toBe(REPLY_HABITS_PROMPT);
-    const withPages = habits({ env: {} });
-    expect(withPages).toBe(replyHabitsPrompt(true));
-    expect(withPages).toContain(`then do it.${PUBLISH_HABIT}\n- Answer first`);
-    expect(withPages.length).toBe(REPLY_HABITS_PROMPT.length + PUBLISH_HABIT.length);
+  it("never advertises publishing in the default prompt", () => {
+    for (const agents of [undefined, { env: {} }]) {
+      const habits = buildSystemPrompt("You are Kiwi.", "", [], agents).sections.find((section) => section.id === "reply-habits");
+      expect(habits?.text).toBe(replyHabitsPrompt(false));
+      expect(habits?.text).not.toMatch(/publish|public link/i);
+    }
   });
 
   it("says the same about publishing everywhere: only what others will open, public to anyone with the link, never private details", () => {
@@ -678,9 +670,9 @@ describe("how every bot replies", () => {
     expect(TRIGGER_PROMPT).toContain("where its results will appear, what each run covers, and when the first run is");
   });
 
-  it("at Full access still asks first when the person says to, all at once", () => {
-    expect(JUST_DO_IT_PROMPT).toContain("do not stop to ask the person to confirm a step or choose between options");
-    expect(JUST_DO_IT_PROMPT).toContain("If they ask (here or in your instructions) that you check with them first, ask clarifying questions or not assume, do that instead: ask everything in one message and wait for their answers before starting.");
+  it("does not allow full access to override consent or a request to check first", () => {
+    expect(JUST_DO_IT_PROMPT).toContain("avoids routine confirmations, not consent for irreversible actions");
+    expect(JUST_DO_IT_PROMPT).toContain("unless the person asked you to check first");
   });
 });
 

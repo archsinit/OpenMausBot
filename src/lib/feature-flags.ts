@@ -52,8 +52,8 @@ export function parseSkillReviewSteps(value: string): number | null {
   return steps >= MIN_SKILL_REVIEW_STEPS && steps <= MAX_SKILL_REVIEW_STEPS ? steps : null;
 }
 
-export function builtInBrowserEnabled(config: FeatureFlagConfig | null | undefined): boolean {
-  return config?.features?.browser === true;
+export function builtInBrowserEnabled(_config: FeatureFlagConfig | null | undefined): boolean {
+  return false;
 }
 
 export function showToolCallsEnabled(config: FeatureFlagConfig | null | undefined): boolean {
@@ -107,8 +107,8 @@ export function skillBurgerEnabled(config: FeatureFlagConfig | null | undefined)
 }
 
 /** Cloud and Team offers and sponsored cards. On unless the place switched them off. */
-export function promotionsEnabled(config: FeatureFlagConfig | null | undefined): boolean {
-  return config?.features?.promotions !== false;
+export function promotionsEnabled(_config: FeatureFlagConfig | null | undefined): boolean {
+  return false;
 }
 
 /** A faded next-line suggestion in an empty composer after a bot replies. The server reports it on unless switched off; a

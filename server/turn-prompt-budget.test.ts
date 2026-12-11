@@ -5,13 +5,11 @@ import { describe, expect, it } from "vitest";
 import { chiefOfStaffSystemPrompt } from "./chief-of-staff.ts";
 import { codexDeveloperInstructions, syncCodexInstructions } from "./drivers/codex-instructions.ts";
 import { volatileContextNote, withVolatileNote } from "./drivers/prompt-split.ts";
-import { meetingsUnavailablePrompt } from "./meetings/prompt.ts";
 import { replyHabitsPrompt } from "./reply-habits.ts";
 import { setupSystemPrompt } from "./setup-mode.ts";
-import { computerSelectionPrompt } from "./surface.ts";
 import { memoryRulesPrompt, workspaceDir } from "./workspace.ts";
 import {
-  AGENTS_TOOL_BRIDGE_PROMPT, CREDENTIAL_PROMPT, PROFILE_PROMPT, SIGN_IN_PROMPT, TEAM_MEMORY_PROMPT, TRIGGER_PROMPT, botPersona, buildSystemPrompt,
+  AGENTS_TOOL_BRIDGE_PROMPT, CREDENTIAL_PROMPT, PROFILE_DISCOVERY_PROMPT, SIGN_IN_PROMPT, TEAM_MEMORY_PROMPT, ROUTINE_DISCOVERY_PROMPT, botPersona, buildSystemPrompt,
   computerPrompt, longCommandsPrompt, type ComputerPromptKind, type PromptPart,
 } from "./system-prompt.ts";
 
@@ -21,12 +19,9 @@ const BOT = { id: "bot-budget", name: "Kiwi" };
 function directChatParts(setup: boolean): PromptPart[] {
   return [
     { id: "setup", label: "Setup", text: setupSystemPrompt(setup, { skills: true, connectedApps: { state: "available" } }) },
-    { id: "meetings", label: "Meetings", text: meetingsUnavailablePrompt({ agentsTools: true, cloudComputer: false }) },
-    // Both used to ride the volatile note; they are the same every turn, so the stable half carries them now.
-    { id: "computer-selection", label: "Choosing a computer", text: computerSelectionPrompt() },
     { id: "credential", label: "Credentials", text: CREDENTIAL_PROMPT },
-    { id: "routine", label: "Triggers", text: TRIGGER_PROMPT },
-    { id: "profile", label: "Profile changes", text: PROFILE_PROMPT },
+    { id: "routine", label: "Triggers", text: ROUTINE_DISCOVERY_PROMPT },
+    { id: "profile", label: "Profile changes", text: PROFILE_DISCOVERY_PROMPT },
     { id: "team-memory", label: "Team memory", text: TEAM_MEMORY_PROMPT },
   ];
 }
@@ -35,7 +30,6 @@ const KINDS: ComputerPromptKind[] = ["vm-private", "vm-shared", "box", "vps", "l
 
 async function measured(): Promise<Record<string, number>> {
   const bytes = (text: string) => Buffer.byteLength(text, "utf8");
-  // A direct chat has the agents tools, so its reply habits carry the publishing sentence.
   const chat = buildSystemPrompt(botPersona(BOT), "", directChatParts(false), { env: {} });
   const setup = buildSystemPrompt(botPersona(BOT), "", directChatParts(true), { env: {} });
   const chief = chiefOfStaffSystemPrompt(BOT.id, [{ ...BOT, chiefOfStaff: true }] as never, true, undefined, [] as never);
@@ -67,19 +61,16 @@ async function measured(): Promise<Record<string, number>> {
  * stable half "memory-rules" too (with its own paths), both moved out of the volatile note: 8,895 before the move and the
  * rewording (when the two rode the note, about 3,800 more bytes per conversation), 8,391 + 2,048 after. */
 const PROMPT_BUDGET_BASELINE: Record<string, number> = {
-  "reply-habits": 1008,
+  "reply-habits": 730,
   "tool-bridge": 593,
   "sign-in": 2552,
   "chief-of-staff": 4856,
   // +290 on purpose: how to do one kind of task (format, required fields, corrections) goes in that task's skill, not MEMORY.md.
   "memory-rules": 2338,
   "setup": 2396,
-  "meetings": 296,
-  "computer-selection": 1269,
   "credential": 308,
-  // +308 on purpose: a schedule whose check usually finds nothing gets a script, so its quiet ticks cost no AI tokens.
-  "routine": 2932,
-  "profile": 931,
+  "routine": 84,
+  "profile": 156,
   "team-memory": 286,
   // Both sandbox kinds carry +130 bytes on purpose: the person's own files (C:\Users\…, /Users/…, Desktop) are reached only on This computer.
   "computer:vm-private": 5565,
@@ -87,11 +78,11 @@ const PROMPT_BUDGET_BASELINE: Record<string, number> = {
   "computer:box": 4034,
   "computer:vps": 4678,
   "computer:local": 4987,
-  "claude:direct-chat": 7074,
-  "claude:setup-chat": 9470,
+  "claude:direct-chat": 1608,
+  "claude:setup-chat": 4004,
   "claude:volatile-note": 178,
-  "codex:direct-chat": 7074,
-  "codex:setup-chat": 9470,
+  "codex:direct-chat": 1608,
+  "codex:setup-chat": 4004,
   "codex:resumed-instructions": 213,
   "codex:volatile-note": 97,
 };

@@ -330,6 +330,7 @@ export async function launchVerificationServer(
   staticDir?: string,
   /** Tests only: changes the fixture's config.json before its first start, so a test need not start it twice. */
   configure?: (config: Record<string, any>, dataDir: string) => void,
+  installedServer?: { entry: string; cwd: string },
 ): Promise<VerificationServer> {
   if (boatFixtureApi) {
     if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(boatFixtureApi)) {
@@ -430,8 +431,10 @@ export async function launchVerificationServer(
   });
   if (boatFixtureApi) childEnv.OMB_BOAT_API = boatFixtureApi;
   if (staticDir) childEnv.OMB_STATIC_DIR = staticDir;
-  const child = spawn(process.execPath, verificationServerArgs(childEnv), {
-    cwd: ROOT,
+  const args = verificationServerArgs(childEnv);
+  if (installedServer) args[args.length - 1] = installedServer.entry;
+  const child = spawn(process.execPath, args, {
+    cwd: installedServer?.cwd ?? ROOT,
     env: childEnv,
     stdio: ["ignore", log, log],
   });
