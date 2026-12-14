@@ -20,6 +20,9 @@ describe("lean edition", () => {
     const mcp = agentsMcp(env);
     const read = (topic: string, name?: string) => mcp({ id: 1, method: "tools/call", params: { name: "workflow_guide", arguments: { topic, ...(name ? { name } : {}) } } });
     expect(await read("tool", name)).toMatchObject({ result: { content: [{ text: JSON.stringify(full) }], isError: false } });
+    expect(await read("tool", `agents_${name}`)).toMatchObject({ result: { content: [{ text: JSON.stringify(full) }], isError: false } });
+    const found = await mcp({ id: 1, method: "tools/call", params: { name: "workflow_guide", arguments: { topic: "find", query: "trigger" } } });
+    expect(found).toMatchObject({ result: { content: [{ text: expect.stringContaining('"name":"trigger"') }], isError: false } });
     expect(await read("memory")).toMatchObject({ result: { content: [{ text: expect.stringContaining("memory_update") }], isError: false } });
     expect(await read("tool", "publish_page")).toMatchObject({ result: { isError: true } });
     expect(await mcp({ id: 1, method: "tools/call", params: { name: "publish_page", arguments: {} } })).toMatchObject({ error: { code: -32602 } });

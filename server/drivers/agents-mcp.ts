@@ -1,6 +1,7 @@
 // The "agents" MCP server's answers (JSON-RPC 2.0, no MCP SDK), every tool routed through the harness. `env` is what the
 // harness sets for it (see agents-proxy.ts): the stdio proxy an engine starts and the HTTP endpoint an engine reaches
 // both answer through it.
+import { bm25Ranker } from "../mcp-directory.ts";
 import { resolveAgentsCall } from "../../shared/agents-tool-names.ts";
 import { TOOL_SCHEMA_PROFILE_ENV } from "../tool-schema-profile.ts";
 import { toolsForShareProfile, type ListedTool } from "../tool-list-budget.ts";
@@ -65,8 +66,15 @@ export function agentsMcp(env: NodeJS.ProcessEnv): (msg: Json) => Promise<Json |
           const unknown = `Unknown tool: ${name}`;
           return bridged ? textResult(id, unknown, true) : rpcErr(id, -32602, unknown);
         }
+        if (runs === WORKFLOW_GUIDE_TOOL && args.topic === "find") {
+          const query = typeof args.query === "string" ? args.query.trim() : "";
+          if (!query || query.length > 200) return textResult(id, "Give a short search query.", true);
+          const matches = await bm25Ranker(query, available.map(tool => ({ ...tool, inputSchema: tool.inputSchema as Json })), 3);
+          return textResult(id, JSON.stringify(matches.map(({ name, description }) => ({ name, description: typeof description === "string" ? description.slice(0, 130) : undefined }))));
+        }
         if (runs === WORKFLOW_GUIDE_TOOL && args.topic === "tool") {
-          const tool = available.find((item) => item.name === args.name);
+          const requested = typeof args.name === "string" ? args.name : "";
+          const tool = available.find((item) => item.name === requested) ?? available.find((item) => `agents_${item.name}` === requested);
           return tool ? textResult(id, JSON.stringify(tool)) : textResult(id, "Tool is not available in this profile.", true);
         }
         const startedAt = Date.now();

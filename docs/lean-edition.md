@@ -4,7 +4,7 @@ This fork starts from the published `v0.1.201` tag. The ordinary standalone team
 
 The lean path does not mount the built-in browser, agents' desktop tools, phone automation or Data engine for ordinary turns. Retirement checks refuse the corresponding APIs and public publishing endpoints, including legacy callers. The chat side panel is Files; private app previews and local saved apps remain, but public sharing/hosting is not offered there. Old Data and publishing messages can display as history without interactive controls; this change does not purge old databases, messages or already-published remote sites. The standalone npm package omits the DuckDB dependency and the retired phone/Data/Netlify skills. Some upstream implementation modules, data formats and fixtures remain for source compatibility; this is not a claim that every legacy source file was deleted or that Docker and Electron packaging have been requalified.
 
-The default Codex path sends compact, name-preserving tool advertisements. Read `workflow_guide` for a requested workflow or a tool's original description and schema. The tool's real call still uses its original name and server handler. Scoped Codex turns retain their upstream advertisement and authorization path; a schema lookup does not grant or execute tools. A separate [opt-in Playwright VM skill](examples/playwright-vm/SKILL.md) avoids installing a built-in browser or adding its playbook to every bot's prompt.
+The default Codex path sends compact, name-preserving tool advertisements. On Pi, OpenMausBot tools start inactive except the discovery guide and any existing bridge tools. Use `agents_workflow_guide` with `topic=find` to find a tool, or `topic=tool` to load its full schema under the original direct name for that turn. The real call still goes through its original server handler. Native Pi tools and other MCP servers are unchanged; explicit tool selections retain the upstream authorization path. A separate [opt-in Playwright VM skill](examples/playwright-vm/SKILL.md) avoids installing a built-in browser or adding its playbook to every bot's prompt.
 
 ## Reproduce the budget
 
@@ -24,3 +24,16 @@ The script creates a disposable (no real sign-in) app fixture, sends a new Codex
 | Total | 100,284 | 18,484 |
 
 The installed fixture settled the mock Codex turn and verified HTTP 410 on the browser, desktop, Data and public-app endpoints. Type checking, server and web builds, and 74 targeted tests passed. A separate Playwright CLI smoke opened the installed app in a dedicated VM Chromium tab and verified that the local-pairing UI rendered. No live provider credentials or quota were used.
+
+## Pi provider-boundary benchmark
+
+Run `OMB_PI_FIXTURE_CLI=/absolute/path/to/pi node --experimental-strip-types scripts/measure-lean-pi.ts --check` with Pi 1.9.1. The test uses a new fixture account directory, synthetic credential, and loopback-only provider. Set `OMB_PI_INSTALLED_ROOT` to exercise a built npm install instead of source. To reproduce the original comparison, copy the test script to the stock `v0.1.201` worktree and run without `--check`. We also ran both sides with outbound networking disabled except loopback.
+
+| Fresh Pi provider request | Stock | Clean npm install |
+| --- | ---: | ---: |
+| Initial text, including Pi's own system text (excluding “Hi”) | 25,858 bytes | 6,529 bytes |
+| Initial tool definitions | 81,469 bytes | 4,140 bytes |
+| Total | 107,327 bytes | 10,669 bytes |
+| OpenMausBot declarations | 55 | 1 |
+
+The lean total was 90.1% smaller in the matched fixture. The full automation schema was retrieved and activated under its original native name; the next user turn started lean again. These are measured provider-request components, not a live model’s token count or a guarantee for conversations with extra skills, history, or tools.

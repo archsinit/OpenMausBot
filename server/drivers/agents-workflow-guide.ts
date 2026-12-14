@@ -15,8 +15,8 @@ const guides = Object.freeze({
 
 export const WORKFLOW_GUIDE_DEFINITION = {
   name: WORKFLOW_GUIDE_TOOL,
-  description: "Read workflow instructions or a tool's full schema. With topic=tool, pass the exact tool name. Does not execute tools.",
-  inputSchema: { type: "object", properties: { topic: { type: "string", enum: [...Object.keys(guides), "tool"] }, name: { type: "string", maxLength: 100 } }, required: ["topic"], additionalProperties: false },
+  description: "Read workflow instructions or a full tool schema. For topic=tool use its name; for topic=find give a short query. Does not execute tools.",
+  inputSchema: { type: "object", properties: { topic: { type: "string", enum: [...Object.keys(guides), "tool", "find"] }, name: { type: "string", maxLength: 100 }, query: { type: "string", maxLength: 200 } }, required: ["topic"], additionalProperties: false },
   annotations: READ_ONLY_ANNOTATIONS,
 };
 

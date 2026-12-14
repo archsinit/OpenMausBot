@@ -13,6 +13,7 @@ import { modelVisible, withUiExtension } from "../mcp-app-observer.ts";
 import { mcpContentToPiContent, type PiToolContent } from "../mcp-tool-content.ts";
 import { AGENTS_TOOL_TIMEOUT_SECONDS } from "./agents-tool-limit.ts";
 import { tryCreateDirectPiMcp, type PiMcpClient } from "./pi-direct-mcp.ts";
+import { PI_LEAN_GUIDELINE, piLeanAgents } from "./pi-lean-agents.ts";
 
 interface McpServerDef {
   command: string;
@@ -36,6 +37,7 @@ interface McpConfig {
   toolScope?: unknown;
   scopeReadyPath?: string;
   approvalMode?: string;
+  deferAgentTools?: boolean;
   /** Register the ask_user tool: the driver sets it when the turn may ask. */
   askUser?: boolean;
   /** Lists the tools that fit up front and reaches the rest through one tool search; without it every tool is listed. */
@@ -81,6 +83,7 @@ interface PiToolDefinition {
   label: string;
   description: string;
   parameters: TSchema;
+  promptGuidelines?: string[];
   /** Pi 1.0+: declared to the model and never callable from other tools, as Pi documents for tools that ask the user. */
   exposure?: "model-only";
   execute(
@@ -626,6 +629,7 @@ export default async function (pi: PiExtensionApi): Promise<void> {
   const scope = parsed.scope;
   if (scope !== undefined && (typeof pi.getActiveTools !== "function" || typeof pi.setActiveTools !== "function")) throw new Error("Pi tool selection enforcement APIs are unavailable");
 
+  const lean = piLeanAgents(pi, config.deferAgentTools === true && scope === undefined);
   const used = new Set<string>();
   const identities = new Map<string, ToolIdentity>();
   const directoryTools = new Map<string, string>();
@@ -640,6 +644,9 @@ export default async function (pi: PiExtensionApi): Promise<void> {
   pi.on("tool_call", (event) => {
     if (scope !== undefined && (enforcementFailed || typeof event?.toolName !== "string" || !allowed(event.toolName))) {
       return { block: true, reason: "Tool selection excludes this tool" };
+    }
+    if (typeof event?.toolName === "string" && lean.isDeferred(event.toolName)) {
+      return { block: true, reason: "Load this tool with agents_workflow_guide before calling it." };
     }
     if (event?.toolName !== "bash" && event?.toolName !== "powershell") return;
     const input = event.input;
@@ -786,14 +793,21 @@ export default async function (pi: PiExtensionApi): Promise<void> {
       const name = allocateToolName(serverName, toolName, used);
       try {
         const parameters = toTypebox(tool.inputSchema);
+        const guide = serverName === "agents" && def.scope !== "custom" && toolName === "workflow_guide" && config.deferAgentTools === true && scope === undefined;
         pi.registerTool({
           name,
           label: `${serverName}:${toolName}`,
           description: typeof tool.description === "string" ? tool.description : `${toolName} (MCP tool from ${serverName})`,
           parameters,
-          execute: (_toolCallId, params, signal, _onUpdate, ctx) => run(mount, toolName, params, directoryTool ? directoryCallTarget(toolName, params) : toolName,
-            directoryTool && toolName === CALL_TOOL ? (params as { arguments?: unknown } | undefined)?.arguments : params, signal, ctx),
+          ...(guide ? { promptGuidelines: [PI_LEAN_GUIDELINE] } : {}),
+          async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+            const result = await run(mount, toolName, guide ? lean.guideInput(params) : params, directoryTool ? directoryCallTarget(toolName, params) : toolName,
+              directoryTool && toolName === CALL_TOOL ? (params as { arguments?: unknown } | undefined)?.arguments : params, signal, ctx);
+            const activated = guide ? lean.activate(params) : undefined;
+            return activated ? { ...result, content: [...result.content, { type: "text" as const, text: `Loaded ${activated}. Call it directly.` }] } : result;
+          },
         });
+        if (def.scope !== "custom") lean.tracked(serverName, toolName, name);
         used.add(name);
         identities.set(name, identity);
         if (directoryTool) directoryTools.set(name, serverName);
@@ -805,6 +819,9 @@ export default async function (pi: PiExtensionApi): Promise<void> {
     }
   }
   if (searched.length) registerToolSearch(searched);
+  if (config.deferAgentTools === true && scope === undefined) {
+    for (const event of ["session_start", "session_switch", "before_agent_start"]) pi.on(event, () => { lean.reset(); });
+  }
   for (const { mount } of offered) {
     if (kept.has(mount.client)) clients.push(mount.client);
     else mount.client.dispose();

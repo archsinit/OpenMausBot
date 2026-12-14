@@ -3,7 +3,7 @@ import { WORKFLOW_GUIDE_TOOL } from "./agents-workflow-guide.ts";
 
 export const LEAN_AGENT_TOOLS_ENV = "OMB_LEAN_AGENT_TOOLS";
 
-export function leanCodexAgents<T extends { env?: Record<string, string> }>(server: T, scoped: boolean): T {
+export function withLeanAgentTools<T extends { env?: Record<string, string> }>(server: T, scoped: boolean): T {
   return scoped ? server : { ...server, env: { ...server.env, [LEAN_AGENT_TOOLS_ENV]: "1" } };
 }
 
