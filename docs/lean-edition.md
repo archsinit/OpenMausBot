@@ -31,9 +31,23 @@ Run `OMB_PI_FIXTURE_CLI=/absolute/path/to/pi node --experimental-strip-types scr
 
 | Fresh Pi provider request | Stock | Clean npm install |
 | --- | ---: | ---: |
-| Initial text, including Pi's own system text (excluding “Hi”) | 25,858 bytes | 6,529 bytes |
-| Initial tool definitions | 81,469 bytes | 4,140 bytes |
-| Total | 107,327 bytes | 10,669 bytes |
+| Initial text, including Pi's own system text (excluding “Hi”) | 25,858 bytes | 6,557 bytes |
+| Initial tool definitions | 81,469 bytes | 4,231 bytes |
+| Total | 107,327 bytes | 10,788 bytes |
 | OpenMausBot declarations | 55 | 1 |
 
-The lean total was 90.1% smaller in the matched fixture. The full automation schema was retrieved and activated under its original native name; the next user turn started lean again. These are measured provider-request components, not a live model’s token count or a guarantee for conversations with extra skills, history, or tools.
+The lean total was 89.9% smaller in the matched fixture. The full automation schema was activated under its original native name without repeating it in the lookup result; the next user turn started lean again. These are measured provider-request components, not a live model’s token count or a guarantee for conversations with extra skills, history, or tools.
+
+## Task-specific automation guides
+
+Use `workflow_guide` with `topic=automations` and one `action` (e.g. `pause` or `schedule`). Omitting `action` returns a short menu; `reference` explicitly requests the full manual. On the unscoped Pi path, a named action loads only the OpenMausBot tools needed for that action, under their original names, without executing them. A plain `topic=tool` request on that path returns a short loading receipt; the next provider call carries the full native schema. Engines that still need somebody to read a full schema from the guide keep that fallback.
+
+`OMB_PI_FIXTURE_CLI=/absolute/path/to/pi node --experimental-strip-types scripts/measure-pi-automation.ts` tests an actual fixture reminder pause and read-back with Pi 1.9.1 against a scripted loopback provider. To reproduce the old behavior, run the same script in a worktree at `6c86d7904` with `--before`. No live credentials or provider quota were used.
+
+| Pause-reminder fixture | Previous guide | Action-specific guide |
+| --- | ---: | ---: |
+| Guide reply | 2,949 bytes | 346 bytes |
+| Model requests | 7 | 5 |
+| Total provider-request JSON across the task | 163,719 bytes | 97,372 bytes |
+
+Both runs actually paused the reminder and verified it. The newer scripted route sent 40.5% less cumulative request JSON; this is not a live billing or model-quality measurement.

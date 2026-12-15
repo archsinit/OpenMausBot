@@ -1,3 +1,5 @@
+import { automationGuide } from "./automation-guide.ts";
+
 const WORKFLOW_GUIDE_TOOL = "workflow_guide";
 
 interface ActiveTools {
@@ -16,6 +18,16 @@ export function piLeanAgents(api: ActiveTools, enabled: boolean) {
   const open = new Set<string>();
   const canDefer = enabled && typeof api.getActiveTools === "function" && typeof api.setActiveTools === "function";
   let guideListed = false;
+  const activateNamed = (name: string): string | undefined => {
+    if (!guideListed) return;
+    const registered = byRegisteredName.has(name) ? name : names.get(name);
+    if (!registered) return;
+    const active = api.getActiveTools!();
+    if (!active.includes(registered)) api.setActiveTools!([...active, registered]);
+    if (!api.getActiveTools!().includes(registered)) return;
+    open.add(registered);
+    return registered;
+  };
   return {
     tracked(server: string, tool: string, registered: string) {
       if (!canDefer || server !== "agents") return;
@@ -42,13 +54,16 @@ export function piLeanAgents(api: ActiveTools, enabled: boolean) {
       if (!guideListed || !input || typeof input !== "object") return;
       const { topic, name } = input as { topic?: unknown; name?: unknown };
       if (topic !== "tool" || typeof name !== "string") return;
-      const registered = byRegisteredName.has(name) ? name : names.get(name);
-      if (!registered) return;
-      const active = api.getActiveTools!();
-      if (!active.includes(registered)) api.setActiveTools!([...active, registered]);
-      if (!api.getActiveTools!().includes(registered)) return;
-      open.add(registered);
-      return registered;
+      return activateNamed(name);
+    },
+    activateWorkflow(input: unknown): string[] {
+      if (!guideListed || !input || typeof input !== "object") return [];
+      const { topic, action } = input as { topic?: unknown; action?: unknown };
+      const selected = topic === "automations" ? automationGuide(action) : undefined;
+      return selected?.tools.flatMap(name => {
+        const registered = activateNamed(name);
+        return registered ? [registered] : [];
+      }) ?? [];
     },
     isDeferred(name: string): boolean {
       return guideListed && !open.has(name) && byRegisteredName.has(name);

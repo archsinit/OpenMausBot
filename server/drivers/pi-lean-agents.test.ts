@@ -6,6 +6,7 @@ function fixture(enabled = true) {
   const loader = piLeanAgents({ getActiveTools: () => [...active], setActiveTools: names => { active = names; } }, enabled);
   loader.tracked("agents", "workflow_guide", "agents_workflow_guide");
   loader.tracked("agents", "trigger", "agents_trigger_2");
+  loader.tracked("agents", "trigger_info", "agents_trigger_info");
   loader.tracked("agents", "coordinate_bots", "agents_coordinate_bots");
   loader.tracked("ticktick", "get_tasks", "ticktick_get_tasks");
   return { loader, active: () => active };
@@ -28,6 +29,16 @@ describe("Pi's direct OpenMausBot tool loading", () => {
     loader.reset();
     expect(active()).not.toContain("agents_trigger_2");
     expect(loader.isDeferred("agents_trigger_2")).toBe(true);
+  });
+
+  it("loads only the automation tools needed for a recognized action", () => {
+    const { loader, active } = fixture();
+    loader.reset();
+    expect(loader.activateWorkflow({ topic: "automations" })).toEqual([]);
+    expect(loader.activateWorkflow({ topic: "automations", action: "reference" })).toEqual([]);
+    expect(loader.activateWorkflow({ topic: "automations", action: "pause" })).toEqual(["agents_trigger_info", "agents_trigger_2"]);
+    expect(active()).not.toContain("agents_coordinate_bots");
+    expect(loader.activateWorkflow({ topic: "automations", action: "delete" })).toEqual(["agents_trigger_info"]);
   });
 
   it("does nothing when disabled, or when there is no guide to recover tools", () => {

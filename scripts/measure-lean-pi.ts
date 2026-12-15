@@ -63,7 +63,7 @@ try {
     const firstNames = first.tools.map(t => t.function?.name);
     assert(firstNames.includes("agents_workflow_guide") && !firstNames.includes("agents_trigger"), "Automation tool must be absent until requested");
     const second = providerRequests[1];
-    assert(second?.messages?.some(m => m.role === "tool" && JSON.stringify(m.content).includes("schedule") && JSON.stringify(m.content).includes("inputSchema")), "Pi did not get the full automation schema on demand");
+    assert(second?.messages?.some(m => m.role === "tool" && JSON.stringify(m.content).includes("Loaded agents_trigger") && !JSON.stringify(m.content).includes("inputSchema")), "Pi did not get the short loading receipt without a schema copy");
     const loaded = second.tools?.find(t => t.function?.name === "agents_trigger");
     const schema = loaded?.function?.parameters as { properties?: { schedule?: { properties?: object } } } | undefined;
     assert(schema?.properties?.schedule?.properties, "Pi did not receive the original automation tool's nested schema under its direct name");

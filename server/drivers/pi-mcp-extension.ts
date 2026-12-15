@@ -801,10 +801,12 @@ export default async function (pi: PiExtensionApi): Promise<void> {
           parameters,
           ...(guide ? { promptGuidelines: [PI_LEAN_GUIDELINE] } : {}),
           async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+            const activated = guide ? lean.activate(params) : undefined;
+            if (activated) return { content: [{ type: "text" as const, text: `Loaded ${activated}. Use its declared schema to call it directly.` }], details: { server: serverName, tool: toolName } };
             const result = await run(mount, toolName, guide ? lean.guideInput(params) : params, directoryTool ? directoryCallTarget(toolName, params) : toolName,
               directoryTool && toolName === CALL_TOOL ? (params as { arguments?: unknown } | undefined)?.arguments : params, signal, ctx);
-            const activated = guide ? lean.activate(params) : undefined;
-            return activated ? { ...result, content: [...result.content, { type: "text" as const, text: `Loaded ${activated}. Call it directly.` }] } : result;
+            const loaded = guide ? lean.activateWorkflow(params) : [];
+            return loaded.length ? { ...result, content: [...result.content, { type: "text" as const, text: `Loaded ${loaded.join(", ")}. Call them directly.` }] } : result;
           },
         });
         if (def.scope !== "custom") lean.tracked(serverName, toolName, name);

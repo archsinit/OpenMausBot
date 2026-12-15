@@ -24,6 +24,12 @@ describe("lean edition", () => {
     const found = await mcp({ id: 1, method: "tools/call", params: { name: "workflow_guide", arguments: { topic: "find", query: "trigger" } } });
     expect(found).toMatchObject({ result: { content: [{ text: expect.stringContaining('"name":"trigger"') }], isError: false } });
     expect(await read("memory")).toMatchObject({ result: { content: [{ text: expect.stringContaining("memory_update") }], isError: false } });
+    expect(await read("automations")).toMatchObject({ result: { content: [{ text: expect.stringContaining("Pick one automation action") }] } });
+    const action = (action: string) => mcp({ id: 2, method: "tools/call", params: { name: "workflow_guide", arguments: { topic: "automations", action } } });
+    const pause = await action("pause");
+    expect(pause).toMatchObject({ result: { content: [{ text: expect.stringContaining("enabled=false and nextRunAt=null") }], isError: false } });
+    expect(JSON.stringify(pause)).not.toMatch(/cron|webhook|calendar/);
+    expect(await action("not-supported")).toMatchObject({ result: { isError: true } });
     expect(await read("tool", "publish_page")).toMatchObject({ result: { isError: true } });
     expect(await mcp({ id: 1, method: "tools/call", params: { name: "publish_page", arguments: {} } })).toMatchObject({ error: { code: -32602 } });
   });

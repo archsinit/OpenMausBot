@@ -183,7 +183,7 @@ export async function callTool(called: string, input: Json, context: ToolCallCon
   const args = dropBlankArguments(name, given);
   const refused = outOfBounds(name, fullInputSchema(name), args);
   if (refused) return { text: refused, isError: true };
-  if (name === WORKFLOW_GUIDE_TOOL) return readWorkflowGuide(args.topic);
+  if (name === WORKFLOW_GUIDE_TOOL) return readWorkflowGuide(args.topic, args.action);
   const member = agentsCallMember(name, args);
   const { botId: BOT_ID, threadId: THREAD_ID } = context;
   const { api, apiResponse } = context.client;
